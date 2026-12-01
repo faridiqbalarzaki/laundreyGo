@@ -12,9 +12,11 @@ class PengeluaranController {
         Auth::requireRole(['Admin']);
 
         $kategori = $_GET['kategori'] ?? 'Semua';
-        $bulan = $_GET['bulan'] ?? date('Y-m');
+        $bulan = $_GET['bulan'] ?? 'semua';
+        $bulanFilter = ($bulan === 'semua' || $bulan === '') ? null : $bulan;
 
-        $pengeluaran = Pengeluaran::all($kategori, $bulan);
+        $pengeluaran = Pengeluaran::all($kategori, $bulanFilter);
+        $allPengeluaran = ($kategori === 'Semua') ? $pengeluaran : Pengeluaran::all('Semua', $bulanFilter);
         $kategoriList = Pengeluaran::getKategoriList();
 
         $totalPengeluaran = array_reduce($pengeluaran, function($carry, $item) {
@@ -25,6 +27,7 @@ class PengeluaranController {
             'title'            => 'Pengeluaran Operasional',
             'subtitle'         => 'Catatan belanja deterjen, plastik, token listrik, dan rekap beban usaha harian',
             'pengeluaran'      => $pengeluaran,
+            'allPengeluaran'   => $allPengeluaran,
             'kategoriList'     => $kategoriList,
             'activeKategori'   => $kategori,
             'activeBulan'      => $bulan,

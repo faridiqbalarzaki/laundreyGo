@@ -27,6 +27,8 @@ foreach ($ordersList as $row) {
     $clientOrders[] = [
         'code' => $code,
         'createdAt' => !empty($row['waktu_masuk']) ? $row['waktu_masuk'] : (!empty($row['tanggal_masuk']) ? $row['tanggal_masuk'] : date('Y-m-d H:i:s')),
+        'deadlineAt' => $row['tanggal_keluar'] ?? '',
+        'cashier' => $row['nama_anggota'] ?? 'Kasir Outlet',
         'customer' => $row['nama_pelanggan'] ?? 'Pelanggan Umum',
         'customerName' => $row['nama_pelanggan'] ?? 'Pelanggan Umum',
         'phone' => $row['no_telepon'] ?? '-',
@@ -41,7 +43,7 @@ foreach ($ordersList as $row) {
         'paymentMethod' => $row['metode_pembayaran'] ?? 'Tunai',
         'total' => (float)($row['total_harga'] ?? 0),
         'subtotal' => (float)($row['total_harga'] ?? 0),
-        'weight' => (float)($row['berat'] ?? 1),
+        'weight' => (float)($row['total_berat'] ?? $row['berat'] ?? 1),
         'unit' => $row['satuan'] ?? 'kg',
         'isKilat' => $isKilat,
         'rak' => $row['lokasi_rak'] ?? 'A1'

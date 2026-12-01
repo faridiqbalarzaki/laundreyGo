@@ -239,8 +239,30 @@
     }
 }
 
+@media (max-width: 900px) {
+    .laporan-toolbar-shell {
+        flex-direction: column;
+        align-items: stretch !important;
+    }
+    .laporan-toolbar-actions {
+        justify-content: flex-start;
+    }
+    .page-sheet-container {
+        overflow-x: hidden;
+    }
+    .page-sheet-container .table-responsive,
+    .page-sheet-container .orders-table-card,
+    .page-sheet-container .bento-card {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
 @media (max-width: 640px) {
     .expense-bento-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .laporan-modal-stats {
+        grid-template-columns: 1fr !important;
     }
 }

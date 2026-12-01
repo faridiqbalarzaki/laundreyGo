@@ -28,7 +28,7 @@ class PesananController {
      * Halaman Cucian Selesai & Rak Pengambilan
      */
     public function selesai(): void {
-        Auth::requireRole(['Admin', 'Kasir']);
+        Auth::requireRole(['Kasir']);
 
         $rak = $_GET['rak'] ?? 'Semua';
         $tab = $_GET['tab'] ?? 'aktif';
@@ -123,7 +123,7 @@ class PesananController {
      * Pengambilan Cucian & Pelunasan Kasir
      */
     public function ambil(): void {
-        Auth::requireRole(['Admin', 'Kasir']);
+        Auth::requireRole(['Kasir']);
 
         $id = Helper::sanitize($_POST['id_pesanan'] ?? '');
         $order = Pesanan::findById($id);

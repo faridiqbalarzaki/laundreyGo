@@ -24,7 +24,6 @@ class PelangganController {
 
         $nama = trim(strip_tags($_POST['nama_pelanggan'] ?? ''));
         $rawTelp = trim($_POST['no_telepon'] ?? '');
-        $alamat = trim(strip_tags($_POST['alamat'] ?? ''));
 
         if (empty($nama) || empty($rawTelp)) {
             Helper::setFlash('error', 'Nama dan nomor telepon pelanggan wajib diisi.');
@@ -47,8 +46,7 @@ class PelangganController {
 
         $id = Pelanggan::create([
             'nama_pelanggan' => $nama,
-            'no_telepon'     => $telp,
-            'alamat'         => $alamat
+            'no_telepon'     => $telp
         ]);
 
         LogAktivitas::log('Tambah Pelanggan', "Menambahkan pelanggan baru {$nama} ({$id})", Auth::id());
@@ -62,7 +60,6 @@ class PelangganController {
         $id = Helper::sanitize($_POST['id_pelanggan'] ?? '');
         $nama = trim(strip_tags($_POST['nama_pelanggan'] ?? ''));
         $rawTelp = trim($_POST['no_telepon'] ?? '');
-        $alamat = trim(strip_tags($_POST['alamat'] ?? ''));
 
         if (empty($id) || empty($nama) || empty($rawTelp)) {
             Helper::setFlash('error', 'Semua data wajib diisi dengan benar.');
@@ -85,8 +82,7 @@ class PelangganController {
 
         Pelanggan::update($id, [
             'nama_pelanggan' => $nama,
-            'no_telepon'     => $telp,
-            'alamat'         => $alamat
+            'no_telepon'     => $telp
         ]);
 
         LogAktivitas::log('Edit Pelanggan', "Mengubah data pelanggan {$id}", Auth::id());

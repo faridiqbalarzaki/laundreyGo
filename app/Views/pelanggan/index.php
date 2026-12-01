@@ -4,7 +4,8 @@ $totalCustomers = count($customerList);
 ?>
 
 <div class="page-sheet-container is-orders-page" style="display: flex; flex-direction: column; gap: 14px;">
-    <!-- Tier 1: Header Bar (Foto 2 / index.html) -->
+    <?php if (\App\Core\Auth::isKasir()): ?>
+    <!-- Tier 1: Header Bar (Khusus Kasir karena tidak menggunakan topbar global) -->
     <div class="selesai-header-bar" style="display: flex; justify-content: space-between; align-items: center;">
         <div class="selesai-title-group" style="display: flex; align-items: center; gap: 10px;">
             <h2 class="selesai-page-title" style="margin: 0; font-size: 1.35rem; font-weight: 800; color: #0F172A;">Data Pelanggan</h2>
@@ -14,6 +15,7 @@ $totalCustomers = count($customerList);
         </div>
         <?php include __DIR__ . '/../layouts/kasir_header_actions.php'; ?>
     </div>
+    <?php endif; ?>
 
     <!-- Tier 2: Toolbar Inline (Pencarian di kiri, Tombol Tambah di kanan) -->
     <div class="orders-inline-toolbar orders-filter-bar-wrap" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
@@ -103,9 +105,11 @@ $totalCustomers = count($customerList);
                                 </td>
                                 <td style="padding: 10px 16px; text-align: right; white-space: nowrap;">
                                     <div style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px;">
+                                        <?php if (\App\Core\Auth::isKasir()): ?>
                                         <a href="<?= \App\Core\Helper::url('pos', ['cust' => $c['id_pelanggan']]) ?>" class="btn btn-secondary" style="font-size: 0.74rem; font-weight: 600; padding: 3px 12px; border-radius: 9999px; text-decoration: none; color: #0F172A; border: 1px solid #E2E8F0; background: #FFFFFF; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">
                                             + Buat Order
                                         </a>
+                                        <?php endif; ?>
                                         <button type="button" class="btn btn-secondary" style="font-size: 0.74rem; font-weight: 600; padding: 3px 10px; border-radius: 9999px; color: #0F172A; border: 1px solid #E2E8F0; background: #FFFFFF; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;"
                                             onclick="editCustomerModal('<?= $c['id_pelanggan'] ?>', '<?= htmlspecialchars($cName, ENT_QUOTES) ?>', '<?= htmlspecialchars($c['no_telepon'], ENT_QUOTES) ?>')">
                                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>

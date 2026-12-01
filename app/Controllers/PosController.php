@@ -84,8 +84,7 @@ class PosController {
 
             $idPelanggan = Pelanggan::create([
                 'nama_pelanggan' => $rawNama,
-                'no_telepon'     => $rawTelp,
-                'alamat'         => trim(strip_tags($input['alamat_baru'] ?? ''))
+                'no_telepon'     => $rawTelp
             ]);
         }
 
@@ -250,7 +249,6 @@ class PosController {
 
         $nama = trim(strip_tags((string)($input['nama_pelanggan'] ?? '')));
         $rawTelp = trim((string)($input['no_telepon'] ?? ''));
-        $alamat = trim(strip_tags((string)($input['alamat'] ?? '')));
 
         if (mb_strlen($nama) < 2 || mb_strlen($nama) > 100 || !preg_match('/^[a-zA-Z\s\.\'\-]+$/u', $nama)) {
             Helper::jsonResponse(['success' => false, 'message' => 'Nama pelanggan tidak valid. Minimal 2 karakter, hanya huruf, spasi, titik, atau strip.'], 400);
@@ -269,8 +267,7 @@ class PosController {
         try {
             $id = Pelanggan::create([
                 'nama_pelanggan' => $nama,
-                'no_telepon'     => $telp,
-                'alamat'         => $alamat
+                'no_telepon'     => $telp
             ]);
         } catch (\Throwable $e) {
             error_log('Create customer error: ' . $e->getMessage());
@@ -285,8 +282,7 @@ class PosController {
             'customer' => [
                 'id_pelanggan'   => $id,
                 'nama_pelanggan' => $nama,
-                'no_telepon'     => $telp,
-                'alamat'         => $alamat
+                'no_telepon'     => $telp
             ]
         ]);
     }

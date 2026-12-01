@@ -12,7 +12,7 @@ class Pelanggan {
                 MAX(ps.tanggal_masuk) AS order_terakhir
                 FROM pelanggan p
                 LEFT JOIN pesanan ps ON p.id_pelanggan = ps.id_pelanggan
-                GROUP BY p.id_pelanggan, p.nama_pelanggan, p.no_telepon, p.alamat
+                GROUP BY p.id_pelanggan, p.nama_pelanggan, p.no_telepon
                 ORDER BY p.id_pelanggan ASC";
         return Database::query($sql);
     }
@@ -31,26 +31,24 @@ class Pelanggan {
 
     public static function create(array $data): string {
         $id = Helper::generateId('PEL-', 'pelanggan', 'id_pelanggan', 3);
-        $sql = "INSERT INTO pelanggan (id_pelanggan, nama_pelanggan, no_telepon, alamat) 
-                VALUES (:id, :nama, :telp, :alamat)";
+        $sql = "INSERT INTO pelanggan (id_pelanggan, nama_pelanggan, no_telepon) 
+                VALUES (:id, :nama, :telp)";
         Database::execute($sql, [
             'id'     => $id,
             'nama'   => $data['nama_pelanggan'],
-            'telp'   => $data['no_telepon'],
-            'alamat' => $data['alamat'] ?? ''
+            'telp'   => $data['no_telepon']
         ]);
         return $id;
     }
 
     public static function update(string $id, array $data): bool {
         $sql = "UPDATE pelanggan 
-                SET nama_pelanggan = :nama, no_telepon = :telp, alamat = :alamat 
+                SET nama_pelanggan = :nama, no_telepon = :telp 
                 WHERE id_pelanggan = :id";
         return Database::execute($sql, [
             'id'     => $id,
             'nama'   => $data['nama_pelanggan'],
-            'telp'   => $data['no_telepon'],
-            'alamat' => $data['alamat'] ?? ''
+            'telp'   => $data['no_telepon']
         ]);
     }
 

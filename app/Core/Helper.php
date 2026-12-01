@@ -152,27 +152,38 @@ class Helper {
     /**
      * Generate Invoice Nomor Pesanan (Format: LG-YYMMDD-XXX)
      */
-   /**
- * Generate nomor nota sederhana (Format: 001, 002, 003, ...)
- */
-public static function generateInvoice(): string {
-    $sql = "SELECT MAX(CAST(id_pesanan AS INTEGER)) AS terakhir
-            FROM pesanan WHERE id_pesanan ~ '^[0-9]+$'";
-    $last = Database::fetch($sql, []);
-    $nextNumber = (int)($last['terakhir'] ?? 0) + 1;
+    public static function generateInvoice(): string {
+        $prefix = 'LG-' . date('ymd') . '-';
+        $allRows = Database::query(
+            "SELECT id_pesanan FROM pesanan WHERE id_pesanan LIKE :prefix",
+            ['prefix' => $prefix . '%']
+        );
 
-    do {
-        $candidate = str_pad((string)$nextNumber, 3, '0', STR_PAD_LEFT);
-        $check = Database::fetch("SELECT 1 FROM pesanan WHERE id_pesanan = :id LIMIT 1", ['id' => $candidate]);
-        if ($check) {
-            $nextNumber++;
-        } else {
-            break;
+        $maxNum = 0;
+        $escapedPrefix = preg_quote($prefix, '/');
+        foreach ($allRows as $r) {
+            $val = $r['id_pesanan'] ?? '';
+            if (preg_match('/^' . $escapedPrefix . '([0-9]+)$/', $val, $m)) {
+                $num = (int)$m[1];
+                if ($num > $maxNum) {
+                    $maxNum = $num;
+                }
+            }
         }
-    } while (true);
+        $nextNumber = $maxNum + 1;
 
-    return $candidate;
-}
+        do {
+            $candidate = $prefix . str_pad((string)$nextNumber, 3, '0', STR_PAD_LEFT);
+            $check = Database::fetch("SELECT 1 FROM pesanan WHERE id_pesanan = :id LIMIT 1", ['id' => $candidate]);
+            if ($check) {
+                $nextNumber++;
+            } else {
+                break;
+            }
+        } while (true);
+
+        return $candidate;
+    }
 
     /**
      * Generate Sequential ID untuk Master Data (contoh: PEL-001, EXP-001)
@@ -234,15 +245,16 @@ public static function generateInvoice(): string {
     }
 
     /**
-     * Validasi format nomor nota LaundryGo (LG-YYMMDD-XXX atau LG-YYYYMMDD-XXX)
+     * Validasi format nomor nota LaundryGo (LG-YYMMDD-XXX atau angka pendek 001)
      */
-   /**
- * Validasi format nomor nota LaundryGo (angka saja, contoh: 001)
- */
-public static function isValidInvoice(?string $invoice): bool {
-    if ($invoice === null) return false;
-    return (bool)preg_match('/^[0-9]{1,6}$/', trim($invoice));
-}
+    public static function isValidInvoice(?string $invoice): bool {
+        if ($invoice === null) return false;
+        $val = strtoupper(trim($invoice));
+        return (bool)(
+            preg_match('/^LG-[0-9]{6,8}-[0-9]{3,4}$/', $val) ||
+            preg_match('/^[0-9]{1,6}$/', $val)
+        );
+    }
     /**
      * Validasi format username (alphanumeric & underscore, 3-30 karakter)
      */
