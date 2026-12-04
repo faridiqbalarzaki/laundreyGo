@@ -216,14 +216,18 @@
               <div class="login-field-group">
                 <label for="quick-track-code" class="login-field-label">Nomor Nota / Invoice</label>
                 <div class="track-search-row">
-                  <input type="text" id="quick-track-code" class="form-control num-tabular"
-                    value="" placeholder="Contoh: LG-261114-001" autocomplete="off" spellcheck="false"
-                    oninput="handleTrackInputMask(this)"
-                    onkeydown="if(event.key==='Enter'){event.preventDefault();submitTrackSearch();}">
-                  <button type="button" class="btn btn-primary" style="flex-shrink: 0; padding: 0 16px;" onclick="submitTrackSearch()">Cek Nota</button>
+                  <div class="nota-prefix-wrap" id="quick-track-wrap">
+                    <span class="nota-prefix-badge" aria-hidden="true">LG-</span>
+                    <input type="text" id="quick-track-code" class="form-control num-tabular nota-prefix-input"
+                      value="" placeholder="261114-001" inputmode="numeric" pattern="[0-9\-]*" maxlength="11"
+                      autocomplete="off" spellcheck="false"
+                      oninput="handleTrackInputMask(this)"
+                      onkeydown="if(event.key==='Enter'){event.preventDefault();submitTrackSearch();}">
+                  </div>
+                  <button type="button" id="quick-track-submit" class="btn btn-primary" style="flex-shrink: 0; padding: 0 16px;" onclick="submitTrackSearch()" disabled>Cek Nota</button>
                 </div>
                 <div id="track-input-hint" style="font-size: 0.72rem; margin-top: 6px; color: var(--ink-muted); transition: color 0.2s ease;">
-                  Format nota resmi: <strong style="color: var(--primary);">LG-YYMMDD-XXX</strong> (lihat pada struk fisik)
+                  Cukup ketik angka saja (contoh: <strong style="color: var(--primary);">261114001</strong>), tanda <strong>-</strong> terisi otomatis.
                 </div>
               </div>
             </div>
@@ -254,7 +258,9 @@ function switchLoginScene(scene) {
         s2.classList.add('is-active');
         p1.hidden = true;
         p2.hidden = false;
-        document.getElementById('quick-track-code').focus();
+        const trackInput = document.getElementById('quick-track-code');
+        handleTrackInputMask(trackInput);
+        trackInput.focus();
     } else {
         s2.classList.remove('is-active');
         s2.classList.add('is-hidden');
@@ -283,24 +289,37 @@ function toggleLoginPasswordVisibility() {
     }
 }
 
+function formatNotaDigits(raw) {
+    let clean = raw.toUpperCase().replace(/^LG-?/i, '');
+    let digits = clean.replace(/\D/g, '').slice(0, 10);
+    if (digits.length > 6) {
+        return digits.slice(0, 6) + '-' + digits.slice(6);
+    }
+    return digits;
+}
+
 function handleTrackInputMask(input) {
-    // Sanitasi real-time: otomatis huruf besar dan hanya izinkan karakter A-Z, 0-9, dan dash (-)
-    let val = input.value.toUpperCase().replace(/[^A-Z0-9\-]/g, '');
-    input.value = val;
+    input.value = formatNotaDigits(input.value);
+    const digitsCount = input.value.replace(/\D/g, '').length;
+    const submitBtn = document.getElementById('quick-track-submit');
+    if (submitBtn) {
+        submitBtn.disabled = digitsCount < 9;
+    }
+
+    const wrap = document.getElementById('quick-track-wrap');
+    if (wrap) wrap.classList.remove('is-invalid');
 
     const hint = document.getElementById('track-input-hint');
-    if (val.length > 0 && !val.startsWith('LG-') && !val.startsWith('L')) {
-        if (hint) {
-            hint.innerHTML = `<span style="color: #f59e0b; font-weight: 600;">💡 Tip: Nomor nota kasir selalu diawali dengan <strong>LG-</strong></span>`;
-        }
-    } else if (hint) {
-        hint.innerHTML = `Format nota resmi: <strong style="color: var(--primary);">LG-YYMMDD-XXX</strong> (lihat pada struk fisik)`;
+    if (hint) {
+        hint.innerHTML = `Cukup ketik angka saja (contoh: <strong style="color: var(--primary);">261114001</strong>), tanda <strong>-</strong> terisi otomatis.`;
     }
 }
 
 function submitTrackSearch() {
     const inputEl = document.getElementById('quick-track-code');
-    const rawCode = inputEl.value.trim();
+    const wrap = document.getElementById('quick-track-wrap');
+    const rawCode = formatNotaDigits(inputEl.value.trim());
+    inputEl.value = rawCode;
     const hint = document.getElementById('track-input-hint');
 
     if (!rawCode) {
@@ -308,27 +327,30 @@ function submitTrackSearch() {
             showToast('Ketik nomor nota fisik Anda terlebih dahulu!', 'warning', 'Nomor Nota Kosong');
         }
         if (hint) {
-            hint.innerHTML = `<span style="color: #ef4444; font-weight: 600;">⚠️ Kolom nomor nota wajib diisi. Contoh: <strong>LG-261114-001</strong></span>`;
+            hint.innerHTML = `<span style="color: #ef4444; font-weight: 600;">⚠️ Kolom nomor nota wajib diisi. Contoh: <strong>261114001</strong></span>`;
         }
+        if (wrap) wrap.classList.add('is-invalid');
         inputEl.focus();
         return;
     }
 
-    const code = rawCode.toUpperCase();
-    const notaRegex = /^LG-[0-9]{6,8}-[0-9]{3,4}$/;
-
-    if (!notaRegex.test(code)) {
+    let fullCode = '';
+    if (/^[0-9]{6}-[0-9]{3,4}$/.test(rawCode)) {
+        fullCode = 'LG-' + rawCode;
+    } else if (/^[0-9]{1,6}$/.test(rawCode)) {
+        fullCode = rawCode;
+    } else {
         if (typeof showToast === 'function') {
-            showToast(`Format nota "${code}" tidak valid! Contoh yang benar: LG-261114-001`, 'error', 'Format Tidak Sesuai');
+            showToast(`Format angka nota "${rawCode}" belum lengkap! Contoh: 261114001`, 'error', 'Format Tidak Sesuai');
         }
         if (hint) {
-            hint.innerHTML = `<span style="color: #ef4444; font-weight: 600;">⚠️ Format nota tidak sesuai standar. Contoh: <strong>LG-261114-001</strong></span>`;
+            hint.innerHTML = `<span style="color: #ef4444; font-weight: 600;">⚠️ Masukkan 9 digit angka nota (contoh: <strong>261114001</strong>)</span>`;
         }
-        inputEl.classList.add('is-invalid');
+        if (wrap) wrap.classList.add('is-invalid');
         inputEl.focus();
         return;
     }
 
-    window.location.href = `index.php?page=tracking&nota=${encodeURIComponent(code)}`;
+    window.location.href = `index.php?page=tracking&nota=${encodeURIComponent(fullCode)}`;
 }
 </script>

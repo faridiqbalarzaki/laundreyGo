@@ -10,7 +10,8 @@ class LaporanController {
     public function index(): void {
         Auth::requireRole(['Admin']);
 
-        $period = $_GET['period'] ?? 'bulan';
+        $isCustom = !empty($_GET['custom_date']) || (!empty($_GET['start']) && !empty($_GET['end']));
+        $period = $isCustom ? 'custom' : ($_GET['period'] ?? 'bulan');
 
         if ($period === 'hari') {
             $startDate = date('Y-m-d');
@@ -18,10 +19,13 @@ class LaporanController {
         } elseif ($period === 'minggu') {
             $startDate = date('Y-m-d', strtotime('-7 days'));
             $endDate = date('Y-m-d');
-        } else {
-            // Default: bulan ini
+        } elseif ($period === 'custom') {
             $startDate = $_GET['start'] ?? date('Y-m-01');
             $endDate = $_GET['end'] ?? date('Y-m-d');
+        } else {
+            $period = 'bulan';
+            $startDate = date('Y-m-01');
+            $endDate = date('Y-m-d');
         }
 
         // 1. Total Pendapatan / Omzet
@@ -66,21 +70,30 @@ class LaporanController {
         $totalPiutang = (float)($piutangData['total_piutang'] ?? 0);
         $jumlahPiutang = (int)($piutangData['jumlah_piutang'] ?? 0);
 
+        // 6. Rincian Pengeluaran pada periode terpilih (untuk Modal Laporan Akhir Bulan & Ekspor)
+        $sqlExpList = "SELECT p.id_pengeluaran, p.tanggal_pengeluaran, p.keterangan, p.jumlah, kp.nama_kategori
+                       FROM pengeluaran p
+                       LEFT JOIN kategori_pengeluaran kp ON p.id_kategori_pengeluaran = kp.id_kategori_pengeluaran
+                       WHERE DATE(p.tanggal_pengeluaran) BETWEEN :start AND :end
+                       ORDER BY p.tanggal_pengeluaran DESC, p.id_pengeluaran DESC";
+        $daftarPengeluaran = Database::query($sqlExpList, ['start' => $startDate, 'end' => $endDate]);
+
         View::render('laporan/index', [
-            'title'            => 'Laporan Keuangan',
-            'subtitle'         => 'Omset transaksi nyata, total pengeluaran belanja, laba bersih, dan pantauan piutang',
-            'startDate'        => $startDate,
-            'endDate'          => $endDate,
-            'period'           => $period,
-            'totalOmzet'       => $totalOmzet,
-            'totalTransaksi'   => $totalTransaksi,
-            'totalPengeluaran' => $totalPengeluaran,
-            'totalCatatanExp'  => $totalCatatanExp,
-            'labaBersih'       => $labaBersih,
-            'margin'           => $margin,
-            'breakdownMetode'  => $breakdownMetode,
-            'totalPiutang'     => $totalPiutang,
-            'jumlahPiutang'    => $jumlahPiutang
+            'title'             => 'Laporan Keuangan',
+            'subtitle'          => 'Omset transaksi nyata, total pengeluaran belanja, laba bersih, dan pantauan piutang',
+            'startDate'         => $startDate,
+            'endDate'           => $endDate,
+            'period'            => $period,
+            'totalOmzet'        => $totalOmzet,
+            'totalTransaksi'    => $totalTransaksi,
+            'totalPengeluaran'  => $totalPengeluaran,
+            'totalCatatanExp'   => $totalCatatanExp,
+            'labaBersih'        => $labaBersih,
+            'margin'            => $margin,
+            'breakdownMetode'   => $breakdownMetode,
+            'totalPiutang'      => $totalPiutang,
+            'jumlahPiutang'     => $jumlahPiutang,
+            'daftarPengeluaran' => $daftarPengeluaran
         ]);
     }
 }

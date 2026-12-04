@@ -799,6 +799,57 @@
       background: transparent;
       border-color: transparent;
       box-shadow: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 0;
+      overflow: visible;
+    }
+
+    .app-sidebar.is-collapsed .sidebar-profile-main {
+      flex: 0 0 auto;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .app-sidebar.is-collapsed .sidebar-profile-info,
+    .app-sidebar.is-collapsed .sidebar-logout-label {
+      display: none !important;
+    }
+
+    .sidebar-profile-logout {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 12px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #dc2626;
+      font-size: 0.76rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+    }
+
+    .sidebar-profile-logout:hover {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #b91c1c;
+    }
+
+    .sidebar-profile-logout:active {
+      transform: scale(0.95);
+    }
+
+    .app-sidebar.is-collapsed .sidebar-profile-logout {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: 10px;
     }
 
     .sidebar-profile-main {

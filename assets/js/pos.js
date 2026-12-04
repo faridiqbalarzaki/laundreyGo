@@ -1290,7 +1290,7 @@
       <div class="dialog-backdrop" id="receipt-modal-backdrop">
         <div class="dialog-panel" style="max-width: 360px;" onclick="event.stopPropagation()">
           <div class="dialog-head">
-            <span class="dialog-title">Preview Struk Termal (58/80mm)</span>
+            <span class="dialog-title">Preview Struk Termal</span>
             <button type="button" class="btn btn-ghost" style="padding: 2px 6px;" id="btn-close-receipt">Esc</button>
           </div>
           <div class="dialog-body" style="background: #F8FAFC;">
@@ -1322,8 +1322,7 @@
                   ${order.weight} ${order.unit} x ${formatRp(order.rate)} = ${formatRp(order.subtotal)}<br>
                   ${order.notes && order.notes.length ? `Catatan  : ${order.notes.join(', ')}<br>` : ''}
                 `}
-                Estimasi : ${formatDateTime(order.deadlineAt)}<br>
-                Lokasi   : ${order.rackLocation || '-'}
+                Estimasi : ${formatDateTime(order.deadlineAt)}
               </div>
               <div class="receipt-dash-line"></div>
               <div style="display: flex; justify-content: space-between;">
@@ -1338,8 +1337,8 @@
               <div style="text-align: center; font-size: 9.5px; line-height: 1.3;">
                 SYARAT & KETENTUAN:<br>
                 1. Pengambilan wajib membawa nota ini / bukti WA.<br>
-                2. Cucian tidak diambil >30 hari di luar tanggung jawab gerai.<br>
-                3. Kerusakan luntur akibat sifat bawaan kain bukan kelalaian gerai.<br>
+                2. Mohon ambil cucian maksimal 30 hari agar tetap terjaga kerapiannya.<br>
+                3. Bahan kain yang mudah luntur mohon diinfokan ke kasir sebelumnya.<br>
                 -- Terima Kasih --
               </div>
             </div>

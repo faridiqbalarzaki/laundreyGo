@@ -25,8 +25,17 @@ foreach ($methodMap as $k => $v) {
 
 $isHariActive = ($period === 'hari');
 $isMingguActive = ($period === 'minggu');
-$isBulanActive = ($period === 'bulan' || (!$isHariActive && !$isMingguActive && empty($_GET['custom_date'])));
-$isCustomActive = !empty($_GET['custom_date']);
+$isCustomActive = ($period === 'custom');
+$isBulanActive = ($period === 'bulan');
+
+$periodLabel = 'Bulan ini';
+if ($isHariActive) {
+    $periodLabel = 'Hari ini';
+} elseif ($isMingguActive) {
+    $periodLabel = '7 Hari Terakhir';
+} elseif ($isCustomActive) {
+    $periodLabel = date('d/m/Y', strtotime($startDate)) . ' - ' . date('d/m/Y', strtotime($endDate));
+}
 ?>
 
 <div class="page-sheet-container" style="display: flex; flex-direction: column; gap: 18px; max-width: 1400px; margin: 0 auto; width: 100%;">
@@ -34,10 +43,10 @@ $isCustomActive = !empty($_GET['custom_date']);
     <!-- ========================================================================
          TOOLBAR FILTER PERIODE & AKSI (FOTO 3)
          ======================================================================== -->
-    <div class="laporan-toolbar-shell" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 12px 18px; display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: space-between !important; gap: 12px; width: 100%; box-sizing: border-box; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
+    <div class="laporan-toolbar-shell" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 12px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; width: 100%; box-sizing: border-box; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
         
         <!-- Sisi Kiri: Segmented Pill Container (Hari ini, Minggu ini, Bulan ini, Filter Tanggal) -->
-        <div style="display: inline-flex; align-items: center; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9999px; padding: 3px 4px; gap: 2px;">
+        <div style="display: inline-flex; flex-wrap: wrap; align-items: center; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9999px; padding: 3px 4px; gap: 2px; max-width: 100%;">
             <!-- Pil Hari ini -->
             <a href="<?= \App\Core\Helper::url('laporan', ['period' => 'hari']) ?>"
                style="text-decoration: none; padding: 5px 14px; border-radius: 9999px; font-size: 0.78rem; font-weight: <?= $isHariActive ? '700' : '500' ?>; color: <?= $isHariActive ? '#ffffff' : '#475569' ?>; background: <?= $isHariActive ? '#0ea5e9' : 'transparent' ?>; transition: all 0.15s ease;">
@@ -88,19 +97,33 @@ $isCustomActive = !empty($_GET['custom_date']);
 
         <!-- Sisi Kanan: Ekspor PDF / Excel & Laporan Akhir Bulan -->
         <div class="laporan-toolbar-actions" style="display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0;">
-            <!-- Tombol 1: Ekspor PDF / Excel -->
-            <button type="button" onclick="window.print()"
-                style="display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 16px; border-radius: 9999px; background: #ffffff; border: 1px solid #cbd5e1; color: #0284c7; font-size: 0.80rem; font-weight: 700; cursor: pointer; transition: all 0.15s ease;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                    <polyline points="7 10 12 15 17 10"/>
-                    <line x1="12" y1="15" x2="12" y2="3"/>
-                </svg>
-                <span>Ekspor PDF / Excel</span>
-            </button>
+            <!-- Tombol 1: Ekspor PDF / Excel (Dropdown) -->
+            <div style="position: relative; display: inline-flex;">
+                <button type="button" id="btnEksporLaporan" onclick="toggleEksporPopover()"
+                    style="display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 16px; border-radius: 9999px; background: #ffffff; border: 1px solid #cbd5e1; color: #0284c7; font-size: 0.80rem; font-weight: 700; cursor: pointer; transition: all 0.15s ease;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    <span>Ekspor PDF / Excel</span>
+                </button>
+                <div id="eksporPopover" style="display: none; position: absolute; right: 0; top: calc(100% + 8px); background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 6px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.12); z-index: 120; min-width: 195px;">
+                    <button type="button" onclick="toggleEksporPopover(); printLaporanRekap();"
+                        style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: none; background: transparent; border-radius: 8px; font-size: 0.78rem; font-weight: 600; color: #0f172a; cursor: pointer; text-align: left;"
+                        onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">
+                        <span>Cetak / Simpan PDF</span>
+                    </button>
+                    <button type="button" onclick="toggleEksporPopover(); exportLaporanCSV();"
+                        style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: none; background: transparent; border-radius: 8px; font-size: 0.78rem; font-weight: 600; color: #059669; cursor: pointer; text-align: left;"
+                        onmouseover="this.style.background='#ecfdf5'" onmouseout="this.style.background='transparent'">
+                        <span>Download Excel (.csv)</span>
+                    </button>
+                </div>
+            </div>
 
             <!-- Tombol 2: Laporan akhir bulan -->
-            <button type="button" onclick="if (typeof showToast === 'function') { showToast('Menyiapkan rekap laporan keuangan akhir bulan...', 'info', 'Cetak Rekap'); setTimeout(function(){ window.print(); }, 600); } else { window.print(); }"
+            <button type="button" onclick="openLaporanAkhirBulan()"
                 style="display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 18px; border-radius: 9999px; background: #0ea5e9; border: none; color: #ffffff; font-size: 0.82rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(14, 165, 233, 0.28); transition: all 0.15s ease;">
                 <span>Laporan akhir bulan</span>
             </button>
@@ -115,7 +138,7 @@ $isCustomActive = !empty($_GET['custom_date']);
         <!-- Kartu 1: Total pemasukan lunas (Bulan ini) -->
         <div class="bento-card" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 22px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
             <div>
-                <div style="font-size: 0.86rem; font-weight: 700; color: #0f172a;">Total pemasukan lunas (Bulan ini)</div>
+                <div style="font-size: 0.86rem; font-weight: 700; color: #0f172a;">Total pemasukan lunas (<?= htmlspecialchars($periodLabel) ?>)</div>
                 <div class="num-tabular" style="font-size: 1.85rem; font-weight: 800; color: #0f172a; margin-top: 10px; letter-spacing: -0.02em;">
                     <?= \App\Core\Helper::rupiah($totalOmzet) ?>
                 </div>
@@ -134,7 +157,7 @@ $isCustomActive = !empty($_GET['custom_date']);
                 </div>
             </div>
             <div style="font-size: 0.77rem; color: #64748b; margin-top: 10px;">
-                <?= $totalCatatanExp > 0 ? $totalCatatanExp : 4 ?> pos pengeluaran tercatat
+                <?= (int)$totalCatatanExp ?> pos pengeluaran tercatat
             </div>
         </div>
 
@@ -236,6 +259,103 @@ $isCustomActive = !empty($_GET['custom_date']);
     </div>
 </div>
 
+<!-- Modal Rekap Laporan Akhir Bulan -->
+<div id="laporanAkhirBulanModal" class="dialog-backdrop" style="display: none; z-index: 300;" onclick="closeLaporanAkhirBulan()">
+    <div class="dialog-panel" style="max-width: 680px; width: 95%;" onclick="event.stopPropagation()">
+        <div class="dialog-head">
+            <span class="dialog-title">Rekap Laporan Keuangan — <?= htmlspecialchars($periodLabel) ?></span>
+            <button type="button" class="btn btn-ghost" style="padding: 2px 8px;" onclick="closeLaporanAkhirBulan()">Esc</button>
+        </div>
+        <div class="dialog-body" id="laporan-rekap-printable" style="background: #f8fafc; max-height: 70vh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;">
+            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 10px; margin-bottom: 10px;">
+                    <div>
+                        <div style="font-weight: 800; font-size: 0.96rem; color: #0f172a;">Adi Laundry — Karangploso</div>
+                        <div style="font-size: 0.74rem; color: #64748b;">Periode: <?= date('d M Y', strtotime($startDate)) ?> s/d <?= date('d M Y', strtotime($endDate)) ?></div>
+                    </div>
+                    <div style="text-align: right; font-size: 0.74rem; color: #64748b;">
+                        Dicetak: <?= date('d M Y, H:i') ?> WIB
+                    </div>
+                </div>
+                <div class="laporan-modal-stats" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                    <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 10px;">
+                        <div style="font-size: 0.70rem; color: #0369a1; font-weight: 700;">Pemasukan Lunas (<?= (int)$totalTransaksi ?> trx)</div>
+                        <div class="num-tabular" style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-top: 2px;"><?= \App\Core\Helper::rupiah($totalOmzet) ?></div>
+                    </div>
+                    <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 10px;">
+                        <div style="font-size: 0.70rem; color: #b91c1c; font-weight: 700;">Pengeluaran (<?= (int)$totalCatatanExp ?> pos)</div>
+                        <div class="num-tabular" style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-top: 2px;"><?= \App\Core\Helper::rupiah($totalPengeluaran) ?></div>
+                    </div>
+                    <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 10px;">
+                        <div style="font-size: 0.70rem; color: #047857; font-weight: 700;">Laba Bersih (Margin <?= $margin ?>%)</div>
+                        <div class="num-tabular" style="font-size: 1.05rem; font-weight: 800; color: #0284c7; margin-top: 2px;"><?= \App\Core\Helper::rupiah($labaBersih) ?></div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px;">
+                <div style="font-weight: 700; font-size: 0.82rem; color: #0f172a; margin-bottom: 8px;">Rincian Pemasukan per Metode Pembayaran</div>
+                <table style="width: 100%; border-collapse: collapse; font-size: 0.78rem;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid #e2e8f0; color: #64748b; text-align: left;">
+                            <th style="padding: 6px 4px;">Metode</th>
+                            <th style="padding: 6px 4px; text-align: right;">Persentase</th>
+                            <th style="padding: 6px 4px; text-align: right;">Nominal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($methodMap as $mName => $mData): ?>
+                            <tr style="border-bottom: 1px solid #f1f5f9;">
+                                <td style="padding: 6px 4px; font-weight: 600; color: #0f172a;"><?= htmlspecialchars($mName) ?></td>
+                                <td style="padding: 6px 4px; text-align: right; color: #64748b;"><?= $mData['pct'] ?>%</td>
+                                <td class="num-tabular" style="padding: 6px 4px; text-align: right; font-weight: 700; color: #0f172a;"><?= \App\Core\Helper::rupiah($mData['total']) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <span style="font-weight: 700; font-size: 0.82rem; color: #0f172a;">Rincian Pengeluaran Operasional</span>
+                    <span style="font-size: 0.72rem; color: #b45309; font-weight: 700;">Piutang Aktif: <?= \App\Core\Helper::rupiah($totalPiutang) ?> (<?= (int)$jumlahPiutang ?> pesanan)</span>
+                </div>
+                <?php if (empty($daftarPengeluaran)): ?>
+                    <div style="font-size: 0.76rem; color: #64748b; padding: 8px 0;">Tidak ada catatan pengeluaran pada periode ini.</div>
+                <?php else: ?>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 0.76rem;">
+                        <thead>
+                            <tr style="border-bottom: 1px solid #e2e8f0; color: #64748b; text-align: left;">
+                                <th style="padding: 6px 4px;">Tanggal</th>
+                                <th style="padding: 6px 4px;">Kategori</th>
+                                <th style="padding: 6px 4px;">Keterangan</th>
+                                <th style="padding: 6px 4px; text-align: right;">Jumlah</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($daftarPengeluaran as $exp): ?>
+                                <tr style="border-bottom: 1px solid #f1f5f9;">
+                                    <td class="num-tabular" style="padding: 6px 4px; color: #475569;"><?= date('d/m/Y', strtotime($exp['tanggal_pengeluaran'])) ?></td>
+                                    <td style="padding: 6px 4px; color: #0f172a; font-weight: 600;"><?= htmlspecialchars($exp['nama_kategori'] ?? '-') ?></td>
+                                    <td style="padding: 6px 4px; color: #475569;"><?= htmlspecialchars($exp['keterangan'] ?? '-') ?></td>
+                                    <td class="num-tabular" style="padding: 6px 4px; text-align: right; font-weight: 700; color: #dc2626;"><?= \App\Core\Helper::rupiah($exp['jumlah']) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                <?php endif; ?>
+            </div>
+        </div>
+        <div class="dialog-foot" style="display: flex; justify-content: space-between; align-items: center;">
+            <button type="button" class="btn btn-secondary" onclick="closeLaporanAkhirBulan()">Tutup</button>
+            <div style="display: inline-flex; gap: 8px;">
+                <button type="button" class="btn btn-secondary" onclick="exportLaporanCSV()">Download Excel (.csv)</button>
+                <button type="button" class="btn btn-primary" onclick="printLaporanRekap()">Cetak / Simpan PDF</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 function toggleDateFilterPopover() {
     const pop = document.getElementById('dateFilterPopover');
@@ -243,10 +363,94 @@ function toggleDateFilterPopover() {
     pop.style.display = (pop.style.display === 'block') ? 'none' : 'block';
 }
 
+function toggleEksporPopover() {
+    const pop = document.getElementById('eksporPopover');
+    if (!pop) return;
+    pop.style.display = (pop.style.display === 'block') ? 'none' : 'block';
+}
+
+function openLaporanAkhirBulan() {
+    const modal = document.getElementById('laporanAkhirBulanModal');
+    if (modal) modal.style.display = 'flex';
+}
+
+function closeLaporanAkhirBulan() {
+    const modal = document.getElementById('laporanAkhirBulanModal');
+    if (modal) modal.style.display = 'none';
+}
+
+function printLaporanRekap() {
+    const bodyEl = document.getElementById('laporan-rekap-printable');
+    if (!bodyEl) {
+        window.print();
+        return;
+    }
+    const w = window.open('', '_blank', 'width=820,height=650');
+    if (!w) {
+        window.print();
+        return;
+    }
+    w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Laporan Keuangan - Adi Laundry</title>');
+    w.document.write('<style>body{font-family:Segoe UI,Arial,sans-serif;padding:24px;color:#0f172a;} table{width:100%;border-collapse:collapse;} th,td{border-bottom:1px solid #e2e8f0;padding:6px 4px;} @media print{body{padding:0;}}</style>');
+    w.document.write('</head><body>' + bodyEl.innerHTML + '</body></html>');
+    w.document.close();
+    w.focus();
+    setTimeout(function () { w.print(); w.close(); }, 250);
+}
+
+function exportLaporanCSV() {
+    const rows = [
+        ['Laporan Keuangan - Adi Laundry Karangploso'],
+        ['Periode', <?= json_encode($startDate . ' s/d ' . $endDate) ?>],
+        [],
+        ['Ringkasan', 'Nilai'],
+        ['Total Pemasukan Lunas', <?= json_encode((float)$totalOmzet) ?>],
+        ['Jumlah Transaksi Lunas', <?= json_encode((int)$totalTransaksi) ?>],
+        ['Total Pengeluaran', <?= json_encode((float)$totalPengeluaran) ?>],
+        ['Jumlah Pos Pengeluaran', <?= json_encode((int)$totalCatatanExp) ?>],
+        ['Laba Bersih', <?= json_encode((float)$labaBersih) ?>],
+        ['Margin (%)', <?= json_encode((float)$margin) ?>],
+        ['Piutang Belum Lunas', <?= json_encode((float)$totalPiutang) ?>],
+        ['Jumlah Pesanan Piutang', <?= json_encode((int)$jumlahPiutang) ?>],
+        [],
+        ['Metode Pembayaran', 'Persentase (%)', 'Nominal'],
+        <?php foreach ($methodMap as $mName => $mData): ?>
+        [<?= json_encode($mName) ?>, <?= json_encode($mData['pct']) ?>, <?= json_encode((float)$mData['total']) ?>],
+        <?php endforeach; ?>
+        [],
+        ['Rincian Pengeluaran'],
+        ['Tanggal', 'Kategori', 'Keterangan', 'Jumlah'],
+        <?php foreach ($daftarPengeluaran as $exp): ?>
+        [<?= json_encode(date('Y-m-d', strtotime($exp['tanggal_pengeluaran']))) ?>, <?= json_encode($exp['nama_kategori'] ?? '-') ?>, <?= json_encode($exp['keterangan'] ?? '-') ?>, <?= json_encode((float)$exp['jumlah']) ?>],
+        <?php endforeach; ?>
+    ];
+
+    const csv = '\uFEFF' + rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'laporan-keuangan-<?= htmlspecialchars($startDate) ?>_sd_<?= htmlspecialchars($endDate) ?>.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
 document.addEventListener('click', function(e) {
     const pop = document.getElementById('dateFilterPopover');
     if (pop && !pop.contains(e.target) && !e.target.closest('button[onclick="toggleDateFilterPopover()"]')) {
         pop.style.display = 'none';
+    }
+    const eksporPop = document.getElementById('eksporPopover');
+    if (eksporPop && !eksporPop.contains(e.target) && !e.target.closest('#btnEksporLaporan')) {
+        eksporPop.style.display = 'none';
+    }
+});
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeLaporanAkhirBulan();
     }
 });
 </script>

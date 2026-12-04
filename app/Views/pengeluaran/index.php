@@ -23,7 +23,8 @@ foreach ($kategoriList as $k) {
 $overallTotal = 0;
 $overallCount = 0;
 
-foreach ($pengeluaran as $exp) {
+$statsSource = $allPengeluaran ?? $pengeluaran;
+foreach ($statsSource as $exp) {
     $cid = $exp['id_kategori_pengeluaran'];
     if (!isset($catTotals[$cid])) {
         $catTotals[$cid] = ['total' => 0.0, 'count' => 0];
@@ -65,7 +66,7 @@ if ($activeKategori !== 'Semua') {
                 <div class="expense-bento-grid">
                     <!-- Kartu: Semua Kategori -->
                     <?php $isAllActive = ($activeKategori === 'Semua'); ?>
-                    <a href="<?= \App\Core\Helper::url('pengeluaran', ['kategori' => 'Semua']) ?>"
+                    <a href="<?= \App\Core\Helper::url('pengeluaran', ['kategori' => 'Semua', 'bulan' => $activeBulan]) ?>"
                        class="expense-cat-card <?= $isAllActive ? 'is-active' : '' ?>"
                        style="text-decoration: none; padding: 13px 15px; border-radius: 14px; border: <?= $isAllActive ? '1.5px solid #0284c7' : '1px solid #e2e8f0' ?>; background: <?= $isAllActive ? '#f0f9ff' : '#ffffff' ?>; display: flex; flex-direction: column; gap: 6px; transition: all 0.15s ease;">
                         <div style="color: #0284c7; display: flex; align-items: center;">
@@ -82,7 +83,7 @@ if ($activeKategori !== 'Semua') {
                         $katTotal = $catTotals[$kid]['total'] ?? 0;
                         $katCount = $catTotals[$kid]['count'] ?? 0;
                     ?>
-                    <a href="<?= \App\Core\Helper::url('pengeluaran', ['kategori' => $kid]) ?>"
+                    <a href="<?= \App\Core\Helper::url('pengeluaran', ['kategori' => $kid, 'bulan' => $activeBulan]) ?>"
                        class="expense-cat-card <?= $isKatActive ? 'is-active' : '' ?>"
                        style="text-decoration: none; padding: 13px 15px; border-radius: 14px; border: <?= $isKatActive ? '1.5px solid #0284c7' : '1px solid #e2e8f0' ?>; background: <?= $isKatActive ? '#f0f9ff' : '#ffffff' ?>; display: flex; flex-direction: column; gap: 6px; transition: all 0.15s ease;">
                         <div style="color: <?= $isKatActive ? '#0284c7' : '#475569' ?>; display: flex; align-items: center;">
@@ -102,15 +103,32 @@ if ($activeKategori !== 'Semua') {
                     <div style="font-size: 0.77rem; color: #64748b; margin-top: 3px;">Catatan lengkap nominal, waktu transaksi, dan keterangan belanja outlet</div>
                 </div>
 
-                <!-- Input Pencarian -->
-                <div style="position: relative; width: 100%; max-width: 420px; margin-bottom: 12px;">
-                    <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; display: flex; align-items: center; pointer-events: none;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    </span>
-                    <input type="text" id="expenseSearchInput" class="form-control"
-                        placeholder="Cari pengeluaran..."
-                        style="width: 100%; height: 38px; padding-left: 38px; border-radius: 12px; border: 1px solid #e2e8f0; font-size: 0.82rem; background: #ffffff;"
-                        oninput="handleExpenseFilter(this.value)">
+                <!-- Input Pencarian & Filter Bulan -->
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+                    <div style="position: relative; flex: 1 1 240px; max-width: 380px;">
+                        <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; display: flex; align-items: center; pointer-events: none;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        </span>
+                        <input type="text" id="expenseSearchInput" class="form-control"
+                            placeholder="Cari pengeluaran..."
+                            style="width: 100%; height: 38px; padding-left: 38px; border-radius: 12px; border: 1px solid #e2e8f0; font-size: 0.82rem; background: #ffffff;"
+                            oninput="handleExpenseFilter(this.value)">
+                    </div>
+
+                    <div style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                        <a href="<?= \App\Core\Helper::url('pengeluaran', ['kategori' => $activeKategori, 'bulan' => 'semua']) ?>"
+                           style="text-decoration: none; padding: 6px 12px; border-radius: 9999px; font-size: 0.76rem; font-weight: <?= ($activeBulan === 'semua') ? '700' : '500' ?>; color: <?= ($activeBulan === 'semua') ? '#ffffff' : '#475569' ?>; background: <?= ($activeBulan === 'semua') ? '#0ea5e9' : '#f1f5f9' ?>;">
+                            Semua Bulan
+                        </a>
+                        <a href="<?= \App\Core\Helper::url('pengeluaran', ['kategori' => $activeKategori, 'bulan' => date('Y-m')]) ?>"
+                           style="text-decoration: none; padding: 6px 12px; border-radius: 9999px; font-size: 0.76rem; font-weight: <?= ($activeBulan === date('Y-m')) ? '700' : '500' ?>; color: <?= ($activeBulan === date('Y-m')) ? '#ffffff' : '#475569' ?>; background: <?= ($activeBulan === date('Y-m')) ? '#0ea5e9' : '#f1f5f9' ?>;">
+                            Bulan Ini
+                        </a>
+                        <input type="month" value="<?= ($activeBulan !== 'semua') ? htmlspecialchars($activeBulan) : '' ?>"
+                            onchange="if(this.value){ window.location.href = '<?= \App\Core\Helper::url('pengeluaran', ['kategori' => $activeKategori]) ?>&bulan=' + encodeURIComponent(this.value); }"
+                            style="height: 32px; border-radius: 9999px; border: 1px solid #cbd5e1; padding: 0 10px; font-size: 0.75rem; color: #334155; background: #ffffff;"
+                            title="Filter bulan tertentu">
+                    </div>
                 </div>
 
                 <!-- Item Count Badge -->

@@ -8,13 +8,22 @@ use App\Models\Pesanan;
 class TrackingController {
     public function index(): void {
         $rawNota = trim($_GET['nota'] ?? '');
-        $keyword = strtoupper(strip_tags($rawNota));
+        $keyword = strtoupper(preg_replace('/\s+/', '', strip_tags($rawNota)));
+
+        // Normalisasi input agar user cukup mengetik angka saja (tanpa LG- dan tanpa -)
+        if (preg_match('/^[0-9]{6}-[0-9]{3,4}$/', $keyword)) {
+            $keyword = 'LG-' . $keyword;
+        } elseif (preg_match('/^([0-9]{6})([0-9]{3,4})$/', $keyword, $m)) {
+            $keyword = 'LG-' . $m[1] . '-' . $m[2];
+        }
+
+        $inputSuffix = str_starts_with($keyword, 'LG-') ? substr($keyword, 3) : $keyword;
         $order = null;
         $error = null;
         $errorType = null;
 
         if (!empty($keyword)) {
-            // Validasi format nomor nota standar LaundryGo (LG-YYMMDD-XXX)
+            // Validasi format nomor nota standar LaundryGo (LG-YYMMDD-XXX) atau angka pendek lama
             if (!Helper::isValidInvoice($keyword)) {
                 $error = "Format nomor nota '{$keyword}' tidak sesuai standar. Contoh format yang benar: LG-261114-001.";
                 $errorType = 'invalid_format';
@@ -32,11 +41,12 @@ class TrackingController {
         }
 
         View::render('tracking/index', [
-            'title'     => 'Lacak Status Cucian - LaundryGo Aqua',
-            'keyword'   => $keyword,
-            'order'     => $order,
-            'error'     => $error,
-            'errorType' => $errorType
+            'title'       => 'Lacak Status Cucian - LaundryGo Aqua',
+            'keyword'     => $keyword,
+            'inputSuffix' => $inputSuffix,
+            'order'       => $order,
+            'error'       => $error,
+            'errorType'   => $errorType
         ], 'blank');
     }
 }

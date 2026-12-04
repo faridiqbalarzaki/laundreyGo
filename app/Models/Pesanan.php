@@ -7,7 +7,7 @@ use PDOException;
 
 class Pesanan {
     public static function all(?string $status = null, ?string $keyword = null, ?int $limit = null): array {
-        $sql = "SELECT ps.*, p.nama_pelanggan, p.no_telepon, p.alamat, a.nama_anggota,
+        $sql = "SELECT ps.*, p.nama_pelanggan, p.no_telepon, a.nama_anggota,
                 (SELECT COUNT(*) FROM detail_pesanan d WHERE d.id_pesanan = ps.id_pesanan) AS total_item,
                 (SELECT STRING_AGG(l.nama_layanan, ', ')
                  FROM detail_pesanan dp 
@@ -29,7 +29,7 @@ class Pesanan {
         }
 
         if ($keyword) {
-            $sql .= " AND (ps.id_pesanan LIKE :kw OR p.nama_pelanggan LIKE :kw OR p.no_telepon LIKE :kw)";
+            $sql .= " AND (ps.id_pesanan ILIKE :kw OR p.nama_pelanggan ILIKE :kw OR p.no_telepon ILIKE :kw)";
             $params['kw'] = '%' . $keyword . '%';
         }
 
@@ -43,7 +43,7 @@ class Pesanan {
     }
 
     public static function findById(string $id): ?array {
-        $sql = "SELECT ps.*, p.nama_pelanggan, p.no_telepon, p.alamat, a.nama_anggota
+        $sql = "SELECT ps.*, p.nama_pelanggan, p.no_telepon, a.nama_anggota
                 FROM pesanan ps
                 JOIN pelanggan p ON ps.id_pelanggan = p.id_pelanggan
                 LEFT JOIN anggota a ON ps.id_anggota = a.id_anggota
@@ -345,7 +345,7 @@ class Pesanan {
             $statusCondition = "ps.status_cucian = 'Siap Diambil'";
         }
 
-        $sql = "SELECT ps.*, p.nama_pelanggan, p.no_telepon, p.alamat,
+        $sql = "SELECT ps.*, p.nama_pelanggan, p.no_telepon,
                 (SELECT mp.nama_metode FROM pembayaran pay JOIN metode_pembayaran mp ON pay.id_metode = mp.id_metode WHERE pay.id_pesanan = ps.id_pesanan ORDER BY pay.tanggal_pembayaran DESC LIMIT 1) AS metode_bayar,
                 (SELECT STRING_AGG(l.nama_layanan, ', ') FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan) AS daftar_layanan,
                 (SELECT l.nama_layanan FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan LIMIT 1) AS nama_layanan,
@@ -375,8 +375,10 @@ class Pesanan {
             $pdo = Database::getConnection();
             return (int)$pdo->query($sql)->fetchColumn();
         } catch (\Exception $e) {
-            return 0;
-        }
+    error_log('SIMPAN PESANAN: ' . $e->getMessage());   // <-- baris baru ini
+    $pdo->rollBack();      // baris lama, biarkan
+    return false;          // baris lama, biarkan
+}
     }
 
     /**
@@ -483,10 +485,10 @@ class Pesanan {
         }
 
         // Ambil pengeluaran 14 hari
-        $sqlExp = "SELECT tanggal_pengeluaran AS tgl, SUM(jumlah) AS total
+        $sqlExp = "SELECT DATE(tanggal_pengeluaran) AS tgl, SUM(jumlah) AS total
                    FROM pengeluaran
                    WHERE tanggal_pengeluaran >= CURRENT_DATE - INTERVAL '14 days'
-                   GROUP BY tanggal_pengeluaran";
+                   GROUP BY DATE(tanggal_pengeluaran)";
         $resExp = Database::query($sqlExp);
         foreach ($resExp as $row) {
             $tgl = $row['tgl'];

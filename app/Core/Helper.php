@@ -154,15 +154,23 @@ class Helper {
      */
     public static function generateInvoice(): string {
         $prefix = 'LG-' . date('ymd') . '-';
-        $sql = "SELECT id_pesanan FROM pesanan WHERE id_pesanan LIKE :prefix ORDER BY LENGTH(id_pesanan) DESC, id_pesanan DESC LIMIT 1";
-        $lastOrder = Database::fetch($sql, ['prefix' => $prefix . '%']);
+        $allRows = Database::query(
+            "SELECT id_pesanan FROM pesanan WHERE id_pesanan LIKE :prefix",
+            ['prefix' => $prefix . '%']
+        );
 
-        if ($lastOrder) {
-            $lastNumber = (int)substr($lastOrder['id_pesanan'], -3);
-            $nextNumber = $lastNumber + 1;
-        } else {
-            $nextNumber = 1;
+        $maxNum = 0;
+        $escapedPrefix = preg_quote($prefix, '/');
+        foreach ($allRows as $r) {
+            $val = $r['id_pesanan'] ?? '';
+            if (preg_match('/^' . $escapedPrefix . '([0-9]+)$/', $val, $m)) {
+                $num = (int)$m[1];
+                if ($num > $maxNum) {
+                    $maxNum = $num;
+                }
+            }
         }
+        $nextNumber = $maxNum + 1;
 
         do {
             $candidate = $prefix . str_pad((string)$nextNumber, 3, '0', STR_PAD_LEFT);
@@ -234,13 +242,16 @@ class Helper {
     }
 
     /**
-     * Validasi format nomor nota LaundryGo (LG-YYMMDD-XXX atau LG-YYYYMMDD-XXX)
+     * Validasi format nomor nota LaundryGo (LG-YYMMDD-XXX atau angka pendek 001)
      */
     public static function isValidInvoice(?string $invoice): bool {
         if ($invoice === null) return false;
-        return (bool)preg_match('/^LG-[0-9]{6,8}-[0-9]{3,4}$/i', trim($invoice));
+        $val = strtoupper(trim($invoice));
+        return (bool)(
+            preg_match('/^LG-[0-9]{6,8}-[0-9]{3,4}$/', $val) ||
+            preg_match('/^[0-9]{1,6}$/', $val)
+        );
     }
-
     /**
      * Validasi format username (alphanumeric & underscore, 3-30 karakter)
      */

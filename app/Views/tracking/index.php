@@ -36,13 +36,19 @@
                 <div class="login-field-group">
                     <label for="nota-input" class="login-field-label">Kode Nota</label>
                     <div class="track-search-row">
-                        <input type="text" id="nota-input" name="nota" class="form-control num-tabular tracking-input"
-                               value="<?= htmlspecialchars($keyword ?? '', ENT_QUOTES, 'UTF-8') ?>"
-                               placeholder="Contoh: LG-261114-001"
-                               autocomplete="off" spellcheck="false"
-                               oninput="handleTrackInput(this)"
-                               required autofocus>
-                        <button type="submit" class="btn btn-primary tracking-cek-btn">Cek</button>
+                        <div class="nota-prefix-wrap" id="nota-prefix-wrap">
+                            <span class="nota-prefix-badge" aria-hidden="true">LG-</span>
+                            <input type="text" id="nota-input" name="nota" class="form-control num-tabular tracking-input nota-prefix-input"
+                                   value="<?= htmlspecialchars($inputSuffix ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                   placeholder="261114-001" inputmode="numeric" pattern="[0-9\-]*" maxlength="11"
+                                   autocomplete="off" spellcheck="false"
+                                   oninput="handleTrackInput(this)"
+                                   required autofocus>
+                        </div>
+                        <button type="submit" id="tracking-submit-btn" class="btn btn-primary tracking-cek-btn" disabled>Cek</button>
+                    </div>
+                    <div style="font-size: 0.72rem; margin-top: 6px; color: var(--ink-muted);">
+                        Cukup ketik angka saja (contoh: <strong style="color: var(--primary);">261114001</strong>), tanda <strong>-</strong> terisi otomatis.
                     </div>
                 </div>
 
@@ -147,31 +153,61 @@
     </main>
 
     <script>
+    function formatNotaDigits(raw) {
+        let clean = raw.toUpperCase().replace(/^LG-?/i, '');
+        let digits = clean.replace(/\D/g, '').slice(0, 10);
+        if (digits.length > 6) {
+            return digits.slice(0, 6) + '-' + digits.slice(6);
+        }
+        return digits;
+    }
+
+    function syncTrackingSubmitBtn(val) {
+        const digitsCount = (val || '').replace(/\D/g, '').length;
+        const btn = document.getElementById('tracking-submit-btn');
+        if (btn) {
+            btn.disabled = digitsCount < 9;
+        }
+    }
+
     function handleTrackInput(input) {
-        // Otomatis huruf besar dan batasi karakter hanya A-Z, 0-9, dan minus (-)
-        input.value = input.value.toUpperCase().replace(/[^A-Z0-9\-]/g, '');
+        input.value = formatNotaDigits(input.value);
+        syncTrackingSubmitBtn(input.value);
         input.classList.remove('is-invalid');
+        const wrap = document.getElementById('nota-prefix-wrap');
+        if (wrap) wrap.classList.remove('is-invalid');
 
         const hint = document.getElementById('nota-hint');
         if (hint) hint.innerHTML = '';
     }
 
+    document.addEventListener('DOMContentLoaded', function () {
+        const input = document.getElementById('nota-input');
+        if (input) {
+            input.value = formatNotaDigits(input.value);
+            syncTrackingSubmitBtn(input.value);
+        }
+    });
+
     function validateTrackingSubmit(form) {
         const input = form.querySelector('#nota-input');
-        const val = input.value.trim().toUpperCase();
+        const wrap = document.getElementById('nota-prefix-wrap');
+        const val = formatNotaDigits(input.value.trim());
+        input.value = val;
         const hint = document.getElementById('nota-hint');
 
         if (!val) {
             input.focus();
             if (hint) hint.innerHTML = '<span style="color:#ef4444;font-weight:600;">⚠️ Masukkan nomor nota terlebih dahulu!</span>';
-            input.classList.add('is-invalid');
+            if (wrap) wrap.classList.add('is-invalid');
             return false;
         }
 
-        const notaRegex = /^LG-[0-9]{6,8}-[0-9]{3,4}$/;
-        if (!notaRegex.test(val)) {
-            if (hint) hint.innerHTML = `<span style="color:#ef4444;font-weight:600;">⚠️ Format nota "${val}" tidak valid. Contoh yang benar: <strong>LG-261114-001</strong></span>`;
-            input.classList.add('is-invalid');
+        const isFullSuffix = /^[0-9]{6}-[0-9]{3,4}$/.test(val);
+        const isShortOld = /^[0-9]{1,6}$/.test(val);
+        if (!isFullSuffix && !isShortOld) {
+            if (hint) hint.innerHTML = `<span style="color:#ef4444;font-weight:600;">⚠️ Masukkan 9 digit angka nota (contoh: <strong>261114001</strong>)</span>`;
+            if (wrap) wrap.classList.add('is-invalid');
             input.focus();
             return false;
         }

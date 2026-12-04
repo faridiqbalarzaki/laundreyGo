@@ -76,28 +76,29 @@ $roleTitle = $isAdmin ? 'Pemilik Gerai' : ($isKasir ? 'Kasir Meja Depan' : ($use
             </div>
         <?php endif; ?>
 
-        <div id="sidebar-profile-section">
+        <div id="sidebar-profile-section" style="display: flex; flex-direction: column; gap: 6px;">
             <div class="sidebar-profile-card <?= $currentPage === 'profil' ? 'is-active' : '' ?>" id="sidebar-profile-card">
                 <a href="<?= \App\Core\Helper::url('profil') ?>" class="sidebar-profile-main" data-tip="Profil: <?= htmlspecialchars($nama) ?> (<?= htmlspecialchars($roleTitle) ?>)" aria-label="Buka profil dan ubah kata sandi" style="display: flex; align-items: center; gap: 10px; text-decoration: none !important; flex: 1; min-width: 0;">
                     <span class="sidebar-profile-avatar" style="width: 32px; height: 32px; border-radius: 50%; background: #0284C7; color: #FFFFFF; font-weight: 800; font-size: 0.76rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; text-decoration: none !important;">
                         <?= $initials ?>
                     </span>
-                    <span class="sidebar-profile-info" style="min-width: 0; text-decoration: none !important;">
-                        <span class="sidebar-profile-name" style="display: block; font-size: 0.82rem; font-weight: 700; color: #0F172A; text-decoration: none !important;"><?= htmlspecialchars($nama) ?></span>
-                        <span class="sidebar-profile-role" style="display: block; font-size: 0.70rem; color: #64748B; text-decoration: none !important;"><?= htmlspecialchars($roleTitle) ?></span>
+                    <span class="sidebar-profile-info" style="min-width: 0; overflow: hidden; text-decoration: none !important;">
+                        <span class="sidebar-profile-name" style="display: block; font-size: 0.82rem; font-weight: 700; color: #0F172A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none !important;"><?= htmlspecialchars($nama) ?></span>
+                        <span class="sidebar-profile-role" style="display: block; font-size: 0.70rem; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none !important;"><?= htmlspecialchars($roleTitle) ?></span>
                     </span>
                 </a>
-                <a href="<?= \App\Core\Helper::url('logout') ?>" class="sidebar-profile-logout" title="Keluar Akun"
-                    data-confirm="true"
-                    data-confirm-title="Keluar dari Akun?"
-                    data-confirm-message="Sesi kerja Anda saat ini akan diakhiri. Pastikan seluruh transaksi kasir telah selesai diproses."
-                    data-confirm-badge="<?= htmlspecialchars($nama) ?> &bull; <?= htmlspecialchars($roleTitle) ?>"
-                    data-confirm-btn="Ya, Keluar Akun"
-                    data-confirm-type="warning"
-                    style="text-decoration: none !important;">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                </a>
             </div>
+            <a href="<?= \App\Core\Helper::url('logout') ?>" class="sidebar-profile-logout" title="Keluar Akun" data-tip="Keluar Akun" aria-label="Keluar dari Akun"
+                data-confirm="true"
+                data-confirm-title="Keluar dari Akun?"
+                data-confirm-message="Sesi kerja Anda saat ini akan diakhiri. Pastikan seluruh transaksi kasir telah selesai diproses."
+                data-confirm-badge="<?= htmlspecialchars($nama) ?> &bull; <?= htmlspecialchars($roleTitle) ?>"
+                data-confirm-btn="Ya, Keluar Akun"
+                data-confirm-type="warning"
+                style="text-decoration: none !important;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <span class="sidebar-logout-label">Keluar Akun</span>
+            </a>
         </div>
     </div>
 </aside>

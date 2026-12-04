@@ -82,6 +82,8 @@
     orders: rawOrders.map(o => ({
       code: o.id_pesanan || o.code,
       createdAt: o.tanggal_masuk || o.waktu_masuk || o.createdAt,
+      deadlineAt: o.tanggal_keluar || o.deadlineAt || '',
+      cashier: o.nama_anggota || o.cashier || 'Kasir Outlet',
       customerName: o.nama_pelanggan || o.customerName || 'Pelanggan Umum',
       customerPhone: o.no_telepon || o.customerPhone || '-',
       serviceName: o.daftar_layanan || o.nama_layanan || o.serviceName || 'Cuci Kering + Setrika',
@@ -528,10 +530,6 @@
           </td>
           <td style="text-align: center;">
             <div style="display: inline-flex; gap: 4px; justify-content: center;">
-              <button type="button" class="btn btn-secondary orders-action-btn" title="Kelola Alur & Rincian" style="color: var(--primary); font-weight: 700;"
-                onclick="if(typeof openOrderDrawer==='function')openOrderDrawer('${escapeHtml(order.code)}')">
-                Alur
-              </button>
               <button type="button" class="btn btn-secondary orders-action-btn"
                 onclick="window.ORDERS_APP.previewReceipt('${escapeHtml(order.code)}')">
                 Nota
@@ -651,6 +649,9 @@
     if (!order) return;
 
     const { date, time } = formatDateParts(order.createdAt);
+    const estParts = order.deadlineAt ? formatDateParts(order.deadlineAt) : null;
+    const estLabel = estParts ? `${estParts.date} ${estParts.time}` : '-';
+    const dashLine = '<div class="receipt-dash-line" style="border-top: 1px dashed #CBD5E1; margin: 10px 0;"></div>';
     const modalHtml = `
       <div class="dialog-backdrop" onclick="window.ORDERS_APP.closeModal()">
         <div class="dialog-panel" style="max-width: 360px;" onclick="event.stopPropagation()">
@@ -658,47 +659,50 @@
             <span class="dialog-title">Preview Struk Termal</span>
             <button type="button" class="btn btn-ghost" style="padding: 2px 6px;" onclick="window.ORDERS_APP.closeModal()">Esc</button>
           </div>
-          <div class="dialog-body" style="background: #F1F5F9; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);">
-            <div class="modern-thermal-receipt" id="thermal-receipt-content" style="background: #fff; padding: 18px 14px; font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.45; box-shadow: 0 4px 12px rgba(0,0,0,0.06); border-radius: 4px;">
-              <div style="text-align: center; border-bottom: 1px dashed #CBD5E1; padding-bottom: 10px; margin-bottom: 10px;">
-                <div style="font-weight: 800; font-size: 13px; color: #0F172A;">LAUNDRYGO \u2022 ADI LAUNDRY</div>
-                <div style="font-size: 9.5px; color: #64748B;">Jl. Raya Sengkaling No. 45, Malang</div>
-                <div style="font-size: 9.5px; color: #64748B;">WA: 0812-3456-7890</div>
+          <div class="dialog-body" style="background: #F8FAFC; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);">
+            <div class="receipt-paper-box" id="thermal-receipt-content" style="background: #fff; padding: 18px 14px; font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.5; border-radius: 6px; border: 1px solid #E2E8F0; color: #0F172A;">
+              <div style="text-align: center;">
+                <strong>ADI LAUNDRY</strong><br>
+                Jl. Panglima Sudirman, Karangploso<br>
+                Kab. Malang  \u2022  WA: 0812-3456-7890<br>
               </div>
-              <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-                <span>NOTA:</span> <strong>${escapeHtml(order.code)}</strong>
+              ${dashLine}
+              <div>
+                No. Nota : <strong>${escapeHtml(order.code)}</strong><br>
+                Tanggal  : ${date} ${time}<br>
+                Kasir    : ${escapeHtml(order.cashier || 'Kasir Outlet')}<br>
+                Pelanggan: ${escapeHtml(order.customerName)}<br>
+                No. Telp : ${escapeHtml(order.customerPhone || '-')}<br>
               </div>
-              <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-                <span>TGL:</span> <span>${date} ${time}</span>
+              ${dashLine}
+              <div>
+                <strong>${escapeHtml(order.serviceName)}</strong><br>
+                ${order.weight} ${escapeHtml(order.unit)} &times; ${formatRp(order.weight > 0 ? Math.round(order.subtotal / order.weight) : order.subtotal)} = ${formatRp(order.subtotal)}<br>
+                Estimasi : ${estLabel}
               </div>
-              <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
-                <span>PLG:</span> <span>${escapeHtml(order.customerName)}</span>
+              ${dashLine}
+              <div style="display: flex; justify-content: space-between;">
+                <strong>TOTAL:</strong>
+                <strong>${formatRp(order.subtotal)}</strong>
               </div>
-              <div style="border-top: 1px dashed #CBD5E1; border-bottom: 1px dashed #CBD5E1; padding: 8px 0; margin-bottom: 8px;">
-                <div style="display: flex; justify-content: space-between; font-weight: 700;">
-                  <span>${escapeHtml(order.serviceName)}</span>
-                  <span>${formatRp(order.subtotal)}</span>
-                </div>
-                <div style="color: #64748B; font-size: 10px;">${order.weight} ${escapeHtml(order.unit)}</div>
+              <div style="display: flex; justify-content: space-between;">
+                <span>Status:</span>
+                <strong>${order.isPaid ? 'LUNAS (' + escapeHtml(order.paymentMethod) + ')' : 'BAYAR SAAT AMBIL'}</strong>
               </div>
-              <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; margin-bottom: 4px;">
-                <span>TOTAL:</span>
-                <span>${formatRp(order.subtotal)}</span>
-              </div>
-              <div style="display: flex; justify-content: space-between; color: ${order.isPaid ? '#16A34A' : '#EF4444'}; font-weight: 700; margin-bottom: 12px;">
-                <span>STATUS:</span>
-                <span>${order.isPaid ? 'LUNAS (' + escapeHtml(order.paymentMethod) + ')' : 'BELUM LUNAS'}</span>
-              </div>
-              <div style="text-align: center; border-top: 1px dashed #CBD5E1; padding-top: 10px; font-size: 9.5px; color: #64748B;">
-                <div>Terima Kasih Atas Kepercayaan Anda!</div>
-                <div>Simpan nota ini untuk pengambilan.</div>
+              ${dashLine}
+              <div style="text-align: center; font-size: 9.5px; line-height: 1.35;">
+                SYARAT &amp; KETENTUAN:<br>
+                1. Pengambilan wajib membawa nota ini / bukti WA.<br>
+                2. Mohon ambil cucian maksimal 30 hari agar tetap terjaga kerapiannya.<br>
+                3. Bahan kain yang mudah luntur mohon diinfokan ke kasir sebelumnya.<br>
+                -- Terima Kasih --
               </div>
             </div>
           </div>
           <div class="dialog-foot" style="display: flex; justify-content: space-between; align-items: center;">
             <button type="button" class="btn btn-secondary" onclick="window.ORDERS_APP.closeModal()">Tutup</button>
             <button type="button" class="btn btn-primary" onclick="window.print()">
-              ${getCleanSvg('printer', 14)} <span>Cetak Nota</span>
+              ${getCleanSvg('printer', 14)} <span>Cetak Sekarang</span>
             </button>
           </div>
         </div>
