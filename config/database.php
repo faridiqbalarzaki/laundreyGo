@@ -1,16 +1,16 @@
 <?php
 /**
- * Konfigurasi Database MySQL (MariaDB)
- * Terhubung langsung dengan DBeaver & Laragon MySQL (Port 3306)
+ * Konfigurasi Database PostgreSQL
+ * Terhubung langsung dengan Laragon PostgreSQL (Port 5432)
  * LaundryGo - Native PHP MVC Ringan
  */
 
 return [
-    'driver'   => 'mysql',
+    'driver'   => 'pgsql',
     'host'     => '127.0.0.1',
-    'port'     => 3306,
-    'database' => 'laundrygo',
-    'username' => 'root',
+    'port'     => 5432,
+    'database' => 'db_laundryGo',
+    'username' => 'faiza',
     'password' => '',
     'options'  => [
         PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,

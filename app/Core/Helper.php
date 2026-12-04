@@ -186,19 +186,16 @@ class Helper {
             throw new \InvalidArgumentException('Tabel atau kolom identifier tidak valid.');
         }
 
-        $escapedPrefix = preg_quote($prefix, '/');
-        $allRows = Database::query("SELECT {$column} FROM {$table} WHERE {$column} LIKE :prefix", ['prefix' => $prefix . '%']);
-        $maxNum = 0;
-        foreach ($allRows as $r) {
-            $val = $r[$column] ?? '';
-            if (preg_match('/^' . $escapedPrefix . '([0-9]+)/', $val, $m)) {
-                $num = (int)$m[1];
-                if ($num > $maxNum) {
-                    $maxNum = $num;
-                }
+        $sql = "SELECT {$column} FROM {$table} WHERE {$column} LIKE :prefix ORDER BY LENGTH({$column}) DESC, {$column} DESC LIMIT 1";
+        $lastRow = Database::fetch($sql, ['prefix' => $prefix . '%']);
+
+        $nextNumber = 1;
+        if ($lastRow && !empty($lastRow[$column])) {
+            $escapedPrefix = preg_quote($prefix, '/');
+            if (preg_match('/^' . $escapedPrefix . '([0-9]+)/', $lastRow[$column], $m)) {
+                $nextNumber = ((int)$m[1]) + 1;
             }
         }
-        $nextNumber = $maxNum + 1;
 
         do {
             $candidate = $prefix . str_pad((string)$nextNumber, $padLength, '0', STR_PAD_LEFT);
@@ -295,5 +292,12 @@ class Helper {
             'badge_class' => $badge,
             'text' => "Sisa {$h}j {$m}m"
         ];
+    }
+
+    /**
+     * Memeriksa apakah nilai bernilai true (aman untuk tipe boolean PostgreSQL 't', 1, '1', true, dll)
+     */
+    public static function isTrue($val): bool {
+        return ($val === true || $val === 1 || $val === '1' || $val === 't' || $val === 'true' || $val === 'TRUE');
     }
 }

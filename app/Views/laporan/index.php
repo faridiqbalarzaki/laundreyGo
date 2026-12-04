@@ -220,7 +220,7 @@ $isCustomActive = !empty($_GET['custom_date']);
         <div class="bento-card" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 22px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between; min-height: 200px;">
             <div>
                 <div style="display: flex; align-items: center; justify-content: space-between;">
-                    <span style="font-size: 0.92rem; font-weight: 700; color: #0f172a;">Piutang disetujui Admin</span>
+                    <span style="font-size: 0.92rem; font-weight: 700; color: #0f172a;">Belum lunas</span>
                     <span style="background: #fef3c7; color: #b45309; border: 1px solid #fde68a; border-radius: 9999px; padding: 2px 10px; font-size: 0.72rem; font-weight: 700;">
                         <?= $jumlahPiutang ?> pesanan
                     </span>
@@ -230,7 +230,7 @@ $isCustomActive = !empty($_GET['custom_date']);
                 </div>
             </div>
             <div style="font-size: 0.78rem; color: #64748b; margin-top: 14px;">
-                <?= $totalPiutang > 0 ? 'Total piutang yang belum dilunasi pelanggan.' : 'Tidak ada piutang aktif saat ini.' ?>
+                <?= $totalPiutang > 0 ? 'Total yang belum dilunasi pelanggan.' : 'Tidak ada piutang aktif saat ini.' ?>
             </div>
         </div>
     </div>

@@ -9,7 +9,7 @@ $clientOrders = [];
 foreach ($ordersList as $row) {
     $code = $row['id_pesanan'] ?? $row['no_nota'] ?? 'LG-000';
     $isPaid = strtolower($row['status_pembayaran'] ?? '') === 'lunas';
-    $isKilat = !empty($row['is_kilat']) || stripos($row['daftar_layanan'] ?? '', 'Kilat') !== false;
+    $isKilat = \App\Core\Helper::isTrue($row['is_kilat'] ?? false) || stripos($row['daftar_layanan'] ?? '', 'Kilat') !== false;
     $rawStatus = strtolower($row['status_cucian'] ?? 'antrean');
     
     $statusKey = 'antrean';

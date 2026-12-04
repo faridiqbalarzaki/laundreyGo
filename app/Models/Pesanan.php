@@ -6,10 +6,10 @@ use App\Core\Helper;
 use PDOException;
 
 class Pesanan {
-    public static function all(?string $status = null, ?string $keyword = null): array {
+    public static function all(?string $status = null, ?string $keyword = null, ?int $limit = null): array {
         $sql = "SELECT ps.*, p.nama_pelanggan, p.no_telepon, p.alamat, a.nama_anggota,
                 (SELECT COUNT(*) FROM detail_pesanan d WHERE d.id_pesanan = ps.id_pesanan) AS total_item,
-                (SELECT GROUP_CONCAT(l.nama_layanan SEPARATOR ', ') 
+                (SELECT STRING_AGG(l.nama_layanan, ', ')
                  FROM detail_pesanan dp 
                  JOIN layanan l ON dp.id_layanan = l.id_layanan 
                  WHERE dp.id_pesanan = ps.id_pesanan) AS daftar_layanan,
@@ -34,6 +34,10 @@ class Pesanan {
         }
 
         $sql .= " ORDER BY ps.tanggal_masuk DESC";
+
+        if ($limit !== null && $limit > 0) {
+            $sql .= " LIMIT " . (int)$limit;
+        }
 
         return Database::query($sql, $params);
     }
@@ -98,7 +102,7 @@ class Pesanan {
                     $maxJam = max($maxJam, (int)$it['estimasi_waktu']);
                 }
             }
-            if (!empty($orderData['is_kilat'])) {
+            if (!empty($orderData['is_kilat']) || $orderData['is_kilat'] == 1) {
                 $maxJam = min($maxJam, 6); // Kilat max 6 jam
             }
             $tanggalKeluar = date('Y-m-d H:i:s', strtotime("+{$maxJam} hours"));
@@ -123,7 +127,7 @@ class Pesanan {
                 'status_bayar'  => $orderData['status_pembayaran'] ?? 'Belum Lunas',
                 'rak'           => $orderData['lokasi_rak'] ?? null,
                 'catatan'       => $orderData['catatan_khusus'] ?? '',
-                'kilat'         => !empty($orderData['is_kilat']) ? 1 : 0,
+                'kilat'         => !empty($orderData['is_kilat']) ? 'true' : 'false',
                 'pelanggan'     => $orderData['id_pelanggan'],
                 'anggota'       => $orderData['id_anggota'] ?? null
             ]);
@@ -314,14 +318,14 @@ class Pesanan {
                 (SELECT l.nama_layanan FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan LIMIT 1) AS nama_layanan,
                 COALESCE((SELECT SUM(dp.jumlah) FROM detail_pesanan dp WHERE dp.id_pesanan = ps.id_pesanan), 1) AS total_berat,
                 COALESCE((SELECT l.satuan FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan LIMIT 1), 'kg') AS satuan,
-                (SELECT GROUP_CONCAT(CONCAT(l.nama_layanan, ' (', dp.jumlah, ' ', l.satuan, ')') SEPARATOR ', ') 
+                (SELECT STRING_AGG(CONCAT(l.nama_layanan, ' (', dp.jumlah, ' ', l.satuan, ')'), ', ')
                  FROM detail_pesanan dp 
                  JOIN layanan l ON dp.id_layanan = l.id_layanan 
                  WHERE dp.id_pesanan = ps.id_pesanan) AS rincian_item
                 FROM pesanan ps
                 JOIN pelanggan p ON ps.id_pelanggan = p.id_pelanggan
                 WHERE ps.status_cucian IN ('Antrean', 'Dicuci', 'Disetrika')
-                ORDER BY ps.is_kilat DESC, ps.tanggal_keluar ASC, ps.tanggal_masuk ASC";
+                ORDER BY CASE WHEN ps.is_kilat IS TRUE THEN 1 ELSE 0 END DESC, ps.tanggal_keluar ASC, ps.tanggal_masuk ASC";
         return Database::query($sql);
     }
 
@@ -343,7 +347,7 @@ class Pesanan {
 
         $sql = "SELECT ps.*, p.nama_pelanggan, p.no_telepon, p.alamat,
                 (SELECT mp.nama_metode FROM pembayaran pay JOIN metode_pembayaran mp ON pay.id_metode = mp.id_metode WHERE pay.id_pesanan = ps.id_pesanan ORDER BY pay.tanggal_pembayaran DESC LIMIT 1) AS metode_bayar,
-                (SELECT GROUP_CONCAT(l.nama_layanan SEPARATOR ', ') FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan) AS daftar_layanan,
+                (SELECT STRING_AGG(l.nama_layanan, ', ') FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan) AS daftar_layanan,
                 (SELECT l.nama_layanan FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan LIMIT 1) AS nama_layanan,
                 COALESCE((SELECT SUM(dp.jumlah) FROM detail_pesanan dp WHERE dp.id_pesanan = ps.id_pesanan), 1) AS total_berat,
                 COALESCE((SELECT l.satuan FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan LIMIT 1), 'kg') AS satuan
@@ -386,9 +390,9 @@ class Pesanan {
                        (SELECT l.nama_layanan FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan LIMIT 1) AS nama_layanan
                 FROM pesanan ps
                 JOIN pelanggan p ON ps.id_pelanggan = p.id_pelanggan
-                WHERE (ps.is_kilat = 1 AND ps.status_cucian IN ('Antrean', 'Dicuci', 'Disetrika'))
+                WHERE (ps.is_kilat IS TRUE AND ps.status_cucian IN ('Antrean', 'Dicuci', 'Disetrika'))
                    OR (ps.status_cucian = 'Siap Diambil')
-                ORDER BY ps.is_kilat DESC, 
+                ORDER BY CASE WHEN ps.is_kilat IS TRUE THEN 1 ELSE 0 END DESC, 
                          CASE WHEN ps.status_cucian = 'Siap Diambil' THEN 1 ELSE 2 END,
                          ps.tanggal_masuk DESC
                 LIMIT " . (int)$limit;
@@ -408,7 +412,7 @@ class Pesanan {
         // Omzet Kemarin (untuk komparasi pertumbuhan persentase)
         $sqlOmzetYesterday = "SELECT COALESCE(SUM(jumlah_bayar - uang_kembalian), 0) AS omzet_yesterday
                               FROM pembayaran
-                              WHERE DATE(tanggal_pembayaran) = DATE_SUB(CURRENT_DATE, INTERVAL 1 DAY)";
+                              WHERE DATE(tanggal_pembayaran) = CURRENT_DATE - INTERVAL '1 day'";
         $omzetYesterday = (float)(Database::fetch($sqlOmzetYesterday)['omzet_yesterday'] ?? 0);
 
         // Hitung persentase pertumbuhan omset
@@ -468,7 +472,7 @@ class Pesanan {
         // Ambil omset 14 hari
         $sqlOmset = "SELECT DATE(tanggal_pembayaran) AS tgl, SUM(jumlah_bayar - uang_kembalian) AS total
                      FROM pembayaran
-                     WHERE tanggal_pembayaran >= DATE_SUB(CURRENT_DATE, INTERVAL 14 DAY)
+                     WHERE tanggal_pembayaran >= CURRENT_DATE - INTERVAL '14 days'
                      GROUP BY DATE(tanggal_pembayaran)";
         $resOmset = Database::query($sqlOmset);
         foreach ($resOmset as $row) {
@@ -481,7 +485,7 @@ class Pesanan {
         // Ambil pengeluaran 14 hari
         $sqlExp = "SELECT tanggal_pengeluaran AS tgl, SUM(jumlah) AS total
                    FROM pengeluaran
-                   WHERE tanggal_pengeluaran >= DATE_SUB(CURRENT_DATE, INTERVAL 14 DAY)
+                   WHERE tanggal_pengeluaran >= CURRENT_DATE - INTERVAL '14 days'
                    GROUP BY tanggal_pengeluaran";
         $resExp = Database::query($sqlExp);
         foreach ($resExp as $row) {

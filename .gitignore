@@ -1,0 +1,28 @@
+# Temporary & scratch workspace (scripts, browser profiles, test artifacts)
+scratch/
+
+# Local report & evidence artifacts
+bukti_laporan/
+laporan_*.docx
+~$*
+
+# Environment & local secrets
+.env
+.env.local
+
+# Dependencies
+vendor/
+node_modules/
+
+# Logs & cache
+*.log
+__pycache__/
+*.pyc
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp

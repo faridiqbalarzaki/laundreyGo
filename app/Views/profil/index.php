@@ -15,6 +15,7 @@ if (count($words) >= 2) {
 
 <div class="page-sheet-container">
     <div class="profile-stack-shell">
+        <?php if ($isKasir): ?>
         <div class="profile-header-block" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
             <div>
                 <h2 class="profile-header-title">Profil &amp; Pengaturan Akun</h2>
@@ -22,6 +23,7 @@ if (count($words) >= 2) {
             </div>
             <?php include __DIR__ . '/../layouts/kasir_header_actions.php'; ?>
         </div>
+        <?php endif; ?>
 
         
 

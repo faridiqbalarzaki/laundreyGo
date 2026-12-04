@@ -19,8 +19,7 @@ class DashboardController {
 
         $metrics = Pesanan::getMetrics();
         $chartData = Pesanan::getChart14Days();
-        $recentOrders = Pesanan::all(null, null);
-        $recentOrders = array_slice($recentOrders, 0, 4);
+        $recentOrders = Pesanan::all(null, null, 4);
 
         // Stage counts
         $sqlStages = "SELECT status_cucian, COUNT(*) AS total FROM pesanan WHERE status_cucian IN ('Antrean', 'Dicuci', 'Disetrika') GROUP BY status_cucian";

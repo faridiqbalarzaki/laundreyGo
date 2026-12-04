@@ -1,3 +1,11 @@
+<?php
+// Partial ini HANYA untuk tampilan kasir.
+// Admin/Petugas sudah memakai topbar global (tanggal + notifikasi),
+// jadi jangan dirender ulang agar tidak muncul dobel.
+if (!\App\Core\Auth::isKasir()) {
+    return;
+}
+?>
 <div class="selesai-header-actions" style="display: flex; align-items: center; gap: 12px;">
     <span class="page-head-date"><?= \App\Core\Helper::tanggalIndonesia(date('Y-m-d')) ?></span>
     <?php 
@@ -35,7 +43,7 @@
                         $nCust = $notif['nama_pelanggan'];
                         $nTelp = preg_replace('/[^0-9]/', '', $notif['no_telepon']);
                         if (str_starts_with($nTelp, '0')) $nTelp = '62' . substr($nTelp, 1);
-                        $isKilat = !empty($notif['is_kilat']);
+                        $isKilat = \App\Core\Helper::isTrue($notif['is_kilat'] ?? false);
                         $isSiap = ($notif['status_cucian'] === 'Siap Diambil');
                         $isLunas = (strtolower($notif['status_pembayaran']) === 'lunas');
                         $rak = $notif['lokasi_rak'] ?: '-';

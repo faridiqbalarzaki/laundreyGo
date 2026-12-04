@@ -32,7 +32,9 @@ if (!function_exists('getLayananLucideSvg')) {
                 <h2 class="selesai-page-title">Tarif Layanan</h2>
                 <span class="selesai-sub-pill">Katalog Resmi</span>
             </div>
-            <?php include __DIR__ . '/../layouts/kasir_header_actions.php'; ?>
+            <?php if (\App\Core\Auth::isKasir()): ?>
+                <?php include __DIR__ . '/../layouts/kasir_header_actions.php'; ?>
+            <?php endif; ?>
         </div>
         <div class="modern-table-card">
             <table class="modern-table">

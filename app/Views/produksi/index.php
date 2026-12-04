@@ -51,7 +51,7 @@ foreach ($allRawOrders as $row) {
         'customerName'  => $row['nama_pelanggan'] ?? 'Pelanggan',
         'customerPhone' => $row['no_telepon'] ?? '',
         'serviceName'   => $row['nama_layanan'] ?? 'Cuci Kering + Setrika',
-        'isKilat'       => !empty($row['is_kilat']),
+        'isKilat'       => \App\Core\Helper::isTrue($row['is_kilat'] ?? false),
         'weight'        => $weight,
         'unit'          => $row['satuan'] ?? 'kg',
         'rate'          => $rate,

@@ -9,7 +9,8 @@ $ordersList = $orders ?? [];
 
 
 <div class="page-sheet-container is-orders-page" style="display: flex; flex-direction: column; gap: 10px; padding: 0; height: auto;">
-    <!-- Tier 1: Header Bar Cucian Selesai (Foto 4 / index.html) -->
+    <?php if (\App\Core\Auth::isKasir()): ?>
+    <!-- Tier 1: Header Bar Cucian Selesai (Khusus Kasir karena tidak memiliki topbar global) -->
     <div class="selesai-header-bar" style="display: flex; justify-content: space-between; align-items: center;">
         <div class="selesai-title-group" style="display: flex; align-items: center; gap: 10px;">
             <h2 class="selesai-page-title" style="margin: 0; font-size: 1.35rem; font-weight: 800; color: #0F172A;">Cucian Selesai</h2>
@@ -19,6 +20,7 @@ $ordersList = $orders ?? [];
         </div>
         <?php include __DIR__ . '/../layouts/kasir_header_actions.php'; ?>
     </div>
+    <?php endif; ?>
 
     <!-- Tier 2: Toolbar Inline (Pencarian di kiri, Tab Switcher di tengah, Tombol Ekspor di kanan) -->
     <div class="orders-inline-toolbar orders-filter-bar-wrap" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
