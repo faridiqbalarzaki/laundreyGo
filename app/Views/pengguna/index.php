@@ -8,29 +8,29 @@ foreach ($users as $u) {
     <!-- Inline Toolbar Terkunci -->
     <div class="orders-inline-toolbar" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <span class="dash-card-title" style="font-size: 1rem; font-weight: 800; color: var(--ink);">Daftar Pengguna Aktif</span>
-            <span class="semantic-pill is-success num-tabular" style="font-size: 0.72rem; padding: 2px 8px; border-radius: 9999px;">
-                &bull; <?= $activeCount ?> aktif dari <?= count($users) ?> akun
+            <span class="dash-card-title" style="font-size: 0.98rem; font-weight: 600; color: #0F172A;">Daftar Pengguna Aktif</span>
+            <span class="badge-wcag-success num-tabular">
+                <?= $activeCount ?> aktif dari <?= count($users) ?> akun
             </span>
         </div>
         <div class="toolbar-end">
-            <button type="button" class="btn btn-primary" onclick="openAddUserModal()" style="height: 36px; font-size: 0.8rem; padding: 0 14px; border-radius: 10px;">
+            <button type="button" class="btn-solid-primary" onclick="openAddUserModal()" style="height: 34px; font-size: 0.78rem; padding: 0 14px;">
                 + Tambah Pengguna
             </button>
         </div>
     </div>
 
     <!-- Data Table Card Modern -->
-    <div class="modern-table-card orders-table-card" style="background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-border);">
-        <div class="orders-table-scroll" style="overflow-x: auto;">
-            <table class="modern-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.82rem;">
+    <div class="modern-table-card orders-table-card">
+        <div class="orders-table-scroll">
+            <table class="modern-table">
                 <thead>
-                    <tr style="background: var(--surface-muted); border-bottom: 1px solid var(--line); color: var(--ink-muted); font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;">
-                        <th style="padding: 12px 16px;">Nama Pegawai</th>
-                        <th style="padding: 12px 16px;">Username</th>
-                        <th style="padding: 12px 16px;">Peran / Hak Akses</th>
-                        <th style="padding: 12px 16px;">Status</th>
-                        <th style="padding: 12px 16px; text-align: right;">Aksi</th>
+                    <tr>
+                        <th>Nama Pegawai</th>
+                        <th>Username</th>
+                        <th>Peran / Hak Akses</th>
+                        <th>Status</th>
+                        <th style="text-align: right;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>

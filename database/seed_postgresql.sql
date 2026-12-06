@@ -31,13 +31,13 @@ INSERT INTO kategori_layanan (id_kategori, nama_kategori, deskripsi, status_akti
 ON CONFLICT (id_kategori) DO NOTHING;
 
 -- 4. LAYANAN
-INSERT INTO layanan (id_layanan, nama_layanan, harga, estimasi_waktu, satuan, status_aktif, id_kategori) VALUES
-('LAY-01', 'Cuci Kering + Setrika', 7000, 48, 'kg', 1, 'KAT-01'),
-('LAY-02', 'Cuci Kering Saja', 5000, 24, 'kg', 1, 'KAT-01'),
-('LAY-03', 'Setrika Saja', 4000, 24, 'kg', 1, 'KAT-01'),
-('LAY-04', 'Bed Cover Besar', 25000, 48, 'pcs', 1, 'KAT-02'),
-('LAY-05', 'Cuci Sepatu Premium', 30000, 72, 'pcs', 1, 'KAT-02'),
-('LAY-06', 'Kilat Express 6 Jam', 12000, 6, 'kg', 1, 'KAT-03')
+INSERT INTO layanan (id_layanan, nama_layanan, harga, estimasi_waktu, satuan, ikon, alur_pengerjaan, status_aktif, id_kategori) VALUES
+('LAY-01', 'Cuci Kering + Setrika', 7000, 48, 'kg', 'cuci-setrika', 'wash_iron', 1, 'KAT-01'),
+('LAY-02', 'Cuci Kering Saja', 5000, 24, 'kg', 'cuci-kering', 'wash_only', 1, 'KAT-01'),
+('LAY-03', 'Setrika Saja', 4000, 24, 'kg', 'setrika', 'iron_only', 1, 'KAT-01'),
+('LAY-04', 'Bed Cover Besar', 25000, 48, 'pcs', 'bed-cover', 'wash_only', 1, 'KAT-02'),
+('LAY-05', 'Cuci Sepatu Premium', 30000, 72, 'pasang', 'sepatu', 'wash_only', 1, 'KAT-02'),
+('LAY-06', 'Kilat Express 6 Jam', 12000, 6, 'kg', 'kilat', 'wash_iron', 1, 'KAT-03')
 ON CONFLICT (id_layanan) DO NOTHING;
 
 -- 5. METODE PEMBAYARAN

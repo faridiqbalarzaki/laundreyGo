@@ -3,6 +3,7 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\Helper;
+use App\Core\ServiceIcon;
 use App\Core\View;
 use App\Models\Pelanggan;
 use App\Models\Layanan;
@@ -13,7 +14,22 @@ class PosController {
     public function index(): void {
         Auth::requireRole(['Admin', 'Kasir']);
 
-        $layananList = Layanan::getActive();
+        $rawLayanan = Layanan::getActive();
+        $layananList = array_map(function (array $srv) {
+            $meta = ServiceIcon::meta(
+                (string)($srv['nama_layanan'] ?? ''),
+                $srv['ikon'] ?? null,
+                $srv['satuan'] ?? 'kg',
+                $srv['nama_kategori'] ?? ''
+            );
+            $srv['harga'] = (int)round((float)($srv['harga'] ?? 0));
+            $srv['ikon_key'] = $meta['key'];
+            $srv['ikon_url'] = $meta['url'];
+            $srv['ikon_bg'] = $meta['bg'];
+            $srv['unit_label'] = ServiceIcon::formatUnit($srv['satuan'] ?? 'kg');
+            return $srv;
+        }, $rawLayanan);
+
         $pelangganList = Pelanggan::all();
         $kategoriList = Layanan::getKategoriList();
 
@@ -68,24 +84,34 @@ class PosController {
                 Helper::redirect(Helper::url('pos'));
             }
 
-            // Validasi nomor telepon jika diisi
-            if (!empty($rawTelp) && $rawTelp !== '-') {
-                if (!Helper::isValidPhone($rawTelp)) {
-                    if ($jsonData) {
-                        Helper::jsonResponse(['success' => false, 'message' => 'Nomor HP pelanggan baru tidak valid! Contoh format yang benar: 08123456789.'], 400);
-                    }
-                    Helper::setFlash('error', 'Nomor telepon pelanggan baru tidak valid!');
-                    Helper::redirect(Helper::url('pos'));
+            // Validasi nomor telepon WAJIB diisi dan valid (tutup celah pelanggan tanpa nomor HP)
+            if (empty($rawTelp) || $rawTelp === '-') {
+                $msg = 'Nomor HP/WhatsApp pelanggan wajib diisi. Silakan daftarkan pelanggan baru terlebih dahulu.';
+                if ($jsonData) {
+                    Helper::jsonResponse(['success' => false, 'message' => $msg], 400);
                 }
-                $rawTelp = Helper::normalizePhone($rawTelp);
-            } else {
-                $rawTelp = '-';
+                Helper::setFlash('error', $msg);
+                Helper::redirect(Helper::url('pos'));
             }
 
-            $idPelanggan = Pelanggan::create([
-                'nama_pelanggan' => $rawNama,
-                'no_telepon'     => $rawTelp
-            ]);
+            if (!Helper::isValidPhone($rawTelp)) {
+                if ($jsonData) {
+                    Helper::jsonResponse(['success' => false, 'message' => 'Nomor HP pelanggan baru tidak valid! Contoh format yang benar: 08123456789.'], 400);
+                }
+                Helper::setFlash('error', 'Nomor telepon pelanggan baru tidak valid!');
+                Helper::redirect(Helper::url('pos'));
+            }
+            $rawTelp = Helper::normalizePhone($rawTelp);
+
+            $existingByPhone = Pelanggan::findByPhone($rawTelp);
+            if ($existingByPhone) {
+                $idPelanggan = $existingByPhone['id_pelanggan'];
+            } else {
+                $idPelanggan = Pelanggan::create([
+                    'nama_pelanggan' => $rawNama,
+                    'no_telepon'     => $rawTelp
+                ]);
+            }
         }
 
         if (empty($idPelanggan)) {
@@ -263,6 +289,14 @@ class PosController {
         }
 
         $telp = Helper::normalizePhone($rawTelp);
+
+        $existingByPhone = Pelanggan::findByPhone($telp);
+        if ($existingByPhone) {
+            Helper::jsonResponse([
+                'success' => false,
+                'message' => "Nomor HP {$telp} sudah terdaftar atas nama {$existingByPhone['nama_pelanggan']}. Silakan pilih pelanggan tersebut di daftar."
+            ], 400);
+        }
 
         try {
             $id = Pelanggan::create([

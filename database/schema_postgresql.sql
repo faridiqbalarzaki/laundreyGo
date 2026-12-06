@@ -33,7 +33,8 @@ CREATE TABLE IF NOT EXISTS pelanggan (
     id_pelanggan VARCHAR(10) PRIMARY KEY,
     nama_pelanggan VARCHAR(100) NOT NULL,
     no_telepon VARCHAR(20) NOT NULL,
-    alamat TEXT
+    alamat TEXT,
+    status_aktif SMALLINT NOT NULL DEFAULT 1
 );
 
 -- 5. TABEL KATEGORI LAYANAN
@@ -50,7 +51,9 @@ CREATE TABLE IF NOT EXISTS layanan (
     nama_layanan VARCHAR(100) NOT NULL,
     harga NUMERIC(12, 2) NOT NULL,
     estimasi_waktu SMALLINT DEFAULT 24, -- dalam jam
-    satuan VARCHAR(20) DEFAULT 'kg', -- 'kg', 'pcs', 'm2'
+    satuan VARCHAR(20) DEFAULT 'kg', -- 'kg', 'pcs', 'pasang', 'm2'
+    ikon VARCHAR(50),
+    alur_pengerjaan VARCHAR(20) NOT NULL DEFAULT 'wash_iron', -- 'wash_iron', 'wash_only', 'iron_only'
     status_aktif SMALLINT DEFAULT 1,
     id_kategori VARCHAR(10) NOT NULL REFERENCES kategori_layanan(id_kategori) ON UPDATE CASCADE
 );
@@ -67,6 +70,7 @@ CREATE TABLE IF NOT EXISTS pesanan (
     catatan_khusus TEXT,
     parfum VARCHAR(50) DEFAULT 'Ocean Fresh',
     is_kilat BOOLEAN DEFAULT FALSE,
+    wa_notified_at TIMESTAMP NULL,
     id_pelanggan VARCHAR(10) NOT NULL REFERENCES pelanggan(id_pelanggan) ON UPDATE CASCADE,
     id_anggota VARCHAR(10) REFERENCES anggota(id_anggota) ON UPDATE CASCADE ON DELETE SET NULL
 );
@@ -76,6 +80,7 @@ CREATE TABLE IF NOT EXISTS detail_pesanan (
     id_detail VARCHAR(20) PRIMARY KEY,
     jumlah NUMERIC(10, 2) NOT NULL,
     harga_satuan NUMERIC(12, 2) NOT NULL,
+    status_item VARCHAR(30) DEFAULT 'Antrean',
     id_pesanan VARCHAR(20) NOT NULL REFERENCES pesanan(id_pesanan) ON UPDATE CASCADE ON DELETE CASCADE,
     id_layanan VARCHAR(10) NOT NULL REFERENCES layanan(id_layanan) ON UPDATE CASCADE
 );
@@ -123,3 +128,12 @@ CREATE TABLE IF NOT EXISTS riwayat_status (
     id_pesanan VARCHAR(20) NOT NULL REFERENCES pesanan(id_pesanan) ON UPDATE CASCADE ON DELETE CASCADE,
     id_anggota VARCHAR(10) REFERENCES anggota(id_anggota) ON UPDATE CASCADE ON DELETE SET NULL
 );
+
+-- =======================================================
+-- MIGRASI IDEMPOTEN UNTUK DATABASE EKSISTING
+-- =======================================================
+ALTER TABLE pelanggan ADD COLUMN IF NOT EXISTS status_aktif SMALLINT NOT NULL DEFAULT 1;
+ALTER TABLE layanan ADD COLUMN IF NOT EXISTS ikon VARCHAR(50);
+ALTER TABLE layanan ADD COLUMN IF NOT EXISTS alur_pengerjaan VARCHAR(20) NOT NULL DEFAULT 'wash_iron';
+ALTER TABLE pesanan ADD COLUMN IF NOT EXISTS wa_notified_at TIMESTAMP NULL;
+ALTER TABLE detail_pesanan ADD COLUMN IF NOT EXISTS status_item VARCHAR(30) DEFAULT 'Antrean';

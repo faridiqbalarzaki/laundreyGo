@@ -11,18 +11,24 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
     
     <!-- Pure Native Stylesheets (Scoping Sesuai Role & Prototipe HTML) -->
+    <?php
+    $cssVer = function (string $rel): string {
+        $full = __DIR__ . '/../../../assets/' . ltrim($rel, '/');
+        return \App\Core\Helper::asset($rel) . '?v=' . (@filemtime($full) ?: '1');
+    };
+    ?>
     <?php if ((isset($_GET['page']) && $_GET['page'] === 'produksi') || \App\Core\Auth::isPetugas() || (isset($title) && strpos($title, 'Produksi') !== false)): ?>
-        <link rel="stylesheet" href="<?= \App\Core\Helper::asset('css/produksi.css') ?>">
+        <link rel="stylesheet" href="<?= $cssVer('css/produksi.css') ?>">
     <?php elseif (\App\Core\Auth::isKasir()): ?>
-        <link rel="stylesheet" href="<?= \App\Core\Helper::asset('css/style.css') ?>">
-        <link rel="stylesheet" href="<?= \App\Core\Helper::asset('css/pos-app.css') ?>">
+        <link rel="stylesheet" href="<?= $cssVer('css/style.css') ?>">
+        <link rel="stylesheet" href="<?= $cssVer('css/pos-app.css') ?>">
     <?php else: ?>
-        <link rel="stylesheet" href="<?= \App\Core\Helper::asset('css/laundrygo.css') ?>">
-        <link rel="stylesheet" href="<?= \App\Core\Helper::asset('css/style.css') ?>">
-        <link rel="stylesheet" href="<?= \App\Core\Helper::asset('css/pos-app.css') ?>">
+        <link rel="stylesheet" href="<?= $cssVer('css/laundrygo.css') ?>">
+        <link rel="stylesheet" href="<?= $cssVer('css/style.css') ?>">
+        <link rel="stylesheet" href="<?= $cssVer('css/pos-app.css') ?>">
     <?php endif; ?>
-    <link rel="stylesheet" href="<?= \App\Core\Helper::asset('css/pages.css') ?>">
-    <link rel="stylesheet" href="<?= \App\Core\Helper::asset('css/toast.css') ?>">
+    <link rel="stylesheet" href="<?= $cssVer('css/pages.css') ?>">
+    <link rel="stylesheet" href="<?= $cssVer('css/toast.css') ?>">
     <link rel="icon" type="image/png" href="<?= \App\Core\Helper::asset('img/logo_icon_drop.png') ?>">
 </head>
 <?php 

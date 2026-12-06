@@ -46,7 +46,9 @@ class ProduksiController {
         Auth::requireLogin();
 
         $id = Helper::sanitize($_POST['id_pesanan'] ?? '');
+        $idDetail = Helper::sanitize($_POST['id_detail'] ?? '');
         $currentStatus = Helper::sanitize($_POST['current_status'] ?? '');
+        $requestedNext = Helper::sanitize($_POST['next_status'] ?? '');
         $catatan = Helper::sanitize($_POST['catatan'] ?? '');
         $rak = !empty($_POST['lokasi_rak']) ? Helper::sanitize($_POST['lokasi_rak']) : null;
         $isAjax = !empty($_POST['ajax']) || (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
@@ -55,21 +57,38 @@ class ProduksiController {
         $statusNorm = ucfirst(strtolower($currentStatus));
         if ($statusNorm === 'Diterima') $statusNorm = 'Antrean';
 
-        $nextStatus = '';
-        if ($statusNorm === 'Antrean') {
-            $nextStatus = 'Dicuci';
-            if (empty($catatan)) $catatan = 'Cucian dimasukkan ke mesin cuci';
-        } elseif ($statusNorm === 'Dicuci') {
-            $nextStatus = 'Disetrika';
-            if (empty($catatan)) $catatan = 'Cucian masuk ke tahap setrika uap';
-        } elseif ($statusNorm === 'Disetrika') {
-            $nextStatus = 'Siap Diambil';
-            if (empty($catatan)) $catatan = 'Cucian selesai disetrika dan dipacking rapi';
+        $nextMap = [
+            'dicuci'       => 'Dicuci',
+            'disetrika'    => 'Disetrika',
+            'siap_diambil' => 'Siap Diambil',
+            'siap diambil' => 'Siap Diambil',
+            'selesai'      => 'Siap Diambil'
+        ];
+        $nextStatus = $nextMap[strtolower($requestedNext)] ?? '';
+
+        if (empty($nextStatus)) {
+            if ($statusNorm === 'Antrean') {
+                $nextStatus = 'Dicuci';
+            } elseif ($statusNorm === 'Dicuci') {
+                $nextStatus = 'Disetrika';
+            } elseif ($statusNorm === 'Disetrika') {
+                $nextStatus = 'Siap Diambil';
+            }
+        }
+
+        if (empty($catatan)) {
+            if ($nextStatus === 'Dicuci') $catatan = 'Cucian dimasukkan ke mesin cuci';
+            elseif ($nextStatus === 'Disetrika') $catatan = 'Cucian masuk ke tahap setrika uap';
+            elseif ($nextStatus === 'Siap Diambil') $catatan = 'Cucian selesai dan ditempatkan di rak';
         }
 
         if ($nextStatus) {
-            Pesanan::updateStatus($id, $nextStatus, Auth::id(), $catatan, $rak);
-            LogAktivitas::log('Lantai Produksi', "Pesanan {$id} dimajukan dari {$statusNorm} ke {$nextStatus}", Auth::id());
+            if (!empty($idDetail)) {
+                Pesanan::updateItemStatus($id, $idDetail, $nextStatus, Auth::id(), $catatan, $rak);
+            } else {
+                Pesanan::updateStatus($id, $nextStatus, Auth::id(), $catatan, $rak);
+            }
+            LogAktivitas::log('Lantai Produksi', "Pesanan {$id}" . ($idDetail ? " ({$idDetail})" : "") . " dimajukan ke {$nextStatus}", Auth::id());
             
             if ($isAjax) {
                 Helper::jsonResponse([
@@ -101,6 +120,7 @@ class ProduksiController {
         Auth::requireLogin();
 
         $id = Helper::sanitize($_POST['id_pesanan'] ?? '');
+        $idDetail = Helper::sanitize($_POST['id_detail'] ?? '');
         $targetStatus = Helper::sanitize($_POST['target_status'] ?? '');
         $isAjax = !empty($_POST['ajax']) || (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
 
@@ -118,8 +138,12 @@ class ProduksiController {
         $catatan = !empty($_POST['catatan']) ? Helper::sanitize($_POST['catatan']) : "Pengunduran status pengerjaan ke {$dbStatus} oleh petugas";
 
         if ($id && $dbStatus) {
-            Pesanan::updateStatus($id, $dbStatus, Auth::id(), $catatan, $clearRak);
-            LogAktivitas::log('Lantai Produksi', "Pesanan {$id} diundurkan ke status {$dbStatus}", Auth::id());
+            if (!empty($idDetail)) {
+                Pesanan::updateItemStatus($id, $idDetail, $dbStatus, Auth::id(), $catatan, $clearRak);
+            } else {
+                Pesanan::updateStatus($id, $dbStatus, Auth::id(), $catatan, $clearRak);
+            }
+            LogAktivitas::log('Lantai Produksi', "Pesanan {$id}" . ($idDetail ? " ({$idDetail})" : "") . " diundurkan ke status {$dbStatus}", Auth::id());
 
             if ($isAjax) {
                 Helper::jsonResponse([

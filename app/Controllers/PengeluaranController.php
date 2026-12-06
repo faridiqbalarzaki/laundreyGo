@@ -35,13 +35,26 @@ class PengeluaranController {
         ]);
     }
 
+    /**
+     * Normalisasi input tanggal dari <input type="date"> maupun <input type="datetime-local">
+     * ke format timestamp PostgreSQL YYYY-MM-DD HH:MM:SS agar tanggal pilihan admin tersimpan akurat.
+     */
+    private function normalizeTanggalPengeluaran(string $raw): string {
+        $raw = trim($raw);
+        if (preg_match('/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::(\d{2}))?$/', $raw, $m)) {
+            $sec = $m[3] ?? '00';
+            return "{$m[1]} {$m[2]}:{$sec}";
+        }
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw)) {
+            return $raw . ' ' . date('H:i:s');
+        }
+        return date('Y-m-d H:i:s');
+    }
+
     public function store(): void {
         Auth::requireRole(['Admin']);
 
-        $tgl = trim($_POST['tanggal_pengeluaran'] ?? date('Y-m-d'));
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tgl)) {
-            $tgl = date('Y-m-d');
-        }
+        $tgl = $this->normalizeTanggalPengeluaran((string)($_POST['tanggal_pengeluaran'] ?? ''));
         $kategori = Helper::sanitize($_POST['id_kategori_pengeluaran'] ?? '');
         $keterangan = trim(strip_tags($_POST['keterangan'] ?? ''));
         $jumlah = (float)($_POST['jumlah'] ?? 0);
@@ -68,7 +81,7 @@ class PengeluaranController {
         Auth::requireRole(['Admin']);
 
         $id = Helper::sanitize($_POST['id_pengeluaran'] ?? '');
-        $tgl = trim($_POST['tanggal_pengeluaran'] ?? date('Y-m-d H:i:s'));
+        $tgl = $this->normalizeTanggalPengeluaran((string)($_POST['tanggal_pengeluaran'] ?? ''));
         $kategori = Helper::sanitize($_POST['id_kategori_pengeluaran'] ?? '');
         $keterangan = trim(strip_tags($_POST['keterangan'] ?? ''));
         $jumlah = (float)($_POST['jumlah'] ?? 0);

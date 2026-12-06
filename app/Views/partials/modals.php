@@ -16,10 +16,6 @@
                     <input type="tel" name="no_telepon" id="newCustTelp" class="form-input" required placeholder="Contoh: 081234567890" oninput="this.value=this.value.replace(/[^0-9+]/g,'')" pattern="^(\+62|62|08)[0-9]{8,13}$" title="Nomor HP Indonesia yang valid: diawali 08, 62, atau +62 (10-15 digit)">
                     <small style="color: #64748b; font-size: 0.72rem; margin-top: 3px; display: block;">Format nomor HP: contoh 08123456789 (10-15 digit)</small>
                 </div>
-                <div class="form-group">
-                    <label for="newCustAlamat">Alamat Tempat Tinggal:</label>
-                    <textarea name="alamat" id="newCustAlamat" class="form-textarea" rows="2" placeholder="Contoh: Jl. Melati No. 12, Karangploso"></textarea>
-                </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" onclick="closeAddCustomerModal()">Batal</button>
@@ -62,12 +58,16 @@
             <p class="text-muted" style="margin-bottom:20px;">Pilih format dokumen yang ingin dicetak ke printer:</p>
             <div class="print-options-grid">
                 <button type="button" class="btn-print-choice" onclick="executePrintReceipt()">
-                    <div class="choice-icon">🧾</div>
+                    <div class="choice-icon" style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;background:#F0F9FF;color:#0369A1;margin:0 auto 8px;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
+                    </div>
                     <div class="choice-title">Struk Nota Kasir</div>
                     <div class="choice-sub text-muted">Format Thermal 58mm / 80mm</div>
                 </button>
                 <button type="button" class="btn-print-choice" onclick="executePrintLabel()">
-                    <div class="choice-icon">🏷️</div>
+                    <div class="choice-icon" style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;background:#F0F9FF;color:#0369A1;margin:0 auto 8px;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><circle cx="7" cy="7" r="1"/></svg>
+                    </div>
                     <div class="choice-title">Label Stiker Pakaian</div>
                     <div class="choice-sub text-muted">Format Label 58x40mm</div>
                 </button>

@@ -23,6 +23,8 @@ window.POS_DATA = {
     services: <?= json_encode($layananList, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>,
     customers: <?= json_encode($pelangganList, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>,
     cashierName: <?= json_encode($cashierName) ?>,
+    preselectedCustomerId: <?= json_encode($_GET['cust'] ?? '') ?>,
+    satuanIconUrl: <?= json_encode(\App\Core\ServiceIcon::assetUrl('satuan')) ?>,
     storeUrl: <?= json_encode(\App\Core\Helper::url('pos', ['action' => 'store'])) ?>,
     customerStoreUrl: <?= json_encode(\App\Core\Helper::url('pos', ['action' => 'pelangganBaru'])) ?>
 };

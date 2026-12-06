@@ -3,7 +3,7 @@ $user = $user ?? \App\Core\Auth::user();
 $nama = $user['nama_anggota'] ?? ($user['username'] ?? 'Pengguna');
 $username = $user['username'] ?? 'user';
 $isKasir = \App\Core\Auth::isKasir();
-$roleTitle = \App\Core\Auth::isAdmin() ? 'Pemilik Gerai' : ($isKasir ? 'Kasir Meja Depan' : ($user['nama_role'] ?? 'Staf Operasional'));
+$roleTitle = \App\Core\Auth::isAdmin() ? 'Owner' : ($isKasir ? 'Kasir Meja Depan' : ($user['nama_role'] ?? 'Staf Operasional'));
 
 $words = array_values(array_filter(explode(' ', trim($nama))));
 if (count($words) >= 2) {
@@ -24,10 +24,6 @@ if (count($words) >= 2) {
             <?php include __DIR__ . '/../layouts/kasir_header_actions.php'; ?>
         </div>
         <?php endif; ?>
-
-        
-
-        
 
         <!-- Kartu 1: Identitas Pegawai -->
         <div class="profile-panel-card">

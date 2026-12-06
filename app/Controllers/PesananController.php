@@ -12,9 +12,9 @@ class PesananController {
         Auth::requireLogin();
 
         $status = $_GET['status'] ?? 'Semua';
-        $keyword = $_GET['q'] ?? '';
+        $keyword = $_GET['q'] ?? ($_GET['keyword'] ?? '');
 
-        $orders = Pesanan::all($status, $keyword);
+        $orders = Pesanan::all($status, '');
 
         View::render('pesanan/index', [
             'title'   => 'Daftar Pesanan - LaundryGo',
@@ -147,6 +147,12 @@ class PesananController {
                 Helper::setFlash('error', "Gagal memproses pelunasan pesanan {$id}.");
                 Helper::redirect(Helper::url('pesanan', ['action' => 'selesai']));
             }
+
+            if (!empty($_POST['pay_only'])) {
+                LogAktivitas::log('Pelunasan Pesanan', "Pesanan {$id} dilunasi di rak pengambilan", Auth::id());
+                Helper::setFlash('success', "Pembayaran pesanan {$id} berhasil dilunasi! Silakan klik Serahkan untuk menyerahkan cucian.");
+                Helper::redirect(Helper::url('pesanan', ['action' => 'selesai']));
+            }
         }
 
         // Update status menjadi 'Selesai' (Sudah diambil pelanggan)
@@ -155,5 +161,40 @@ class PesananController {
         LogAktivitas::log('Pengambilan Pesanan', "Pesanan {$id} diambil oleh pelanggan", Auth::id());
         Helper::setFlash('success', "Pesanan {$id} berhasil diserahkan ke pelanggan dan diarsipkan ke Daftar Pesanan.");
         Helper::redirect(Helper::url('pesanan', ['action' => 'selesai']));
+    }
+
+    /**
+     * Endpoint AJAX untuk mencatat waktu klik "Kabari WA" pada pesanan Siap Diambil.
+     * Tombol Kabari WA akan disembunyikan otomatis selama 24 jam, lalu muncul kembali
+     * jika cucian belum diserahkan melewati 24 jam.
+     */
+    public function catatNotifWa(): void {
+        Auth::requireRole(['Admin', 'Kasir']);
+
+        $rawInput = file_get_contents('php://input');
+        $jsonData = json_decode($rawInput, true);
+        $input = is_array($jsonData) ? $jsonData : $_POST;
+
+        $id = Helper::sanitize($input['id_pesanan'] ?? '');
+        if ($id === '') {
+            Helper::jsonResponse(['success' => false, 'message' => 'ID pesanan wajib disertakan.'], 400);
+        }
+
+        $notifiedAt = Pesanan::markWaNotified($id);
+        if (!$notifiedAt) {
+            Helper::jsonResponse(['success' => false, 'message' => 'Pesanan tidak ditemukan atau tidak berstatus Siap Diambil.'], 404);
+        }
+
+        $ts = strtotime($notifiedAt) ?: time();
+        LogAktivitas::log('Notifikasi WA', "Mengirim kabar WhatsApp pengambilan cucian untuk nota {$id}", Auth::id());
+
+        Helper::jsonResponse([
+            'success'      => true,
+            'id_pesanan'   => $id,
+            'notified_at'  => $notifiedAt,
+            'notified_ts'  => $ts,
+            'time_label'   => date('H:i', $ts),
+            'full_label'   => date('d M Y, H:i', $ts) . ' WIB'
+        ]);
     }
 }

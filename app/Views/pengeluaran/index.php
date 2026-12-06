@@ -35,7 +35,6 @@ foreach ($statsSource as $exp) {
     $overallCount++;
 }
 
-// Active category name for label
 $activeKatName = 'Semua';
 if ($activeKategori !== 'Semua') {
     foreach ($kategoriList as $k) {
@@ -47,36 +46,28 @@ if ($activeKategori !== 'Semua') {
 }
 ?>
 
-<div class="page-sheet-container" style="display: flex; flex-direction: column; gap: 18px; max-width: 1400px; margin: 0 auto; width: 100%;">
-    <!-- 2-Column Split: Kiri (Kategori Filter & Riwayat) & Kanan (Ringkasan Pengeluaran) -->
+<div class="page-sheet-container" style="display: flex; flex-direction: column; gap: 16px; max-width: 1400px; margin: 0 auto; width: 100%;">
     <div class="expense-main-split">
-        
-        <!-- ========================================================================
-             KOLOM KIRI: FILTER KATEGORI & RIWAYAT PENGELUARAN
-             ======================================================================== -->
-        <div style="display: flex; flex-direction: column; gap: 18px;">
-            
-            <!-- 1. BENTO FILTER KATEGORI -->
-            <div class="bento-card" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 20px 22px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
-                <div style="margin-bottom: 14px;">
-                    <div style="font-size: 0.96rem; font-weight: 700; color: #0f172a; letter-spacing: -0.01em;">Filter Berdasarkan Kategori</div>
-                    <div style="font-size: 0.77rem; color: #64748b; margin-top: 3px;">Pilih kategori untuk memfokuskan riwayat pengeluaran operasional</div>
+        <!-- KOLOM KIRI: FILTER KATEGORI & RIWAYAT PENGELUARAN -->
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+            <!-- 1. Filter Kategori (Grid adaptif tanpa kartu yatim) -->
+            <div class="bento-card">
+                <div>
+                    <div class="bento-card-title" style="font-size: 0.94rem;">Filter berdasarkan kategori</div>
+                    <div class="bento-card-sub" style="margin-top: 2px;">Pilih kategori untuk menyaring riwayat pengeluaran operasional</div>
                 </div>
 
                 <div class="expense-bento-grid">
-                    <!-- Kartu: Semua Kategori -->
                     <?php $isAllActive = ($activeKategori === 'Semua'); ?>
                     <a href="<?= \App\Core\Helper::url('pengeluaran', ['kategori' => 'Semua', 'bulan' => $activeBulan]) ?>"
-                       class="expense-cat-card <?= $isAllActive ? 'is-active' : '' ?>"
-                       style="text-decoration: none; padding: 13px 15px; border-radius: 14px; border: <?= $isAllActive ? '1.5px solid #0284c7' : '1px solid #e2e8f0' ?>; background: <?= $isAllActive ? '#f0f9ff' : '#ffffff' ?>; display: flex; flex-direction: column; gap: 6px; transition: all 0.15s ease;">
-                        <div style="color: #0284c7; display: flex; align-items: center;">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
-                        </div>
-                        <span style="font-size: 0.85rem; font-weight: 700; color: <?= $isAllActive ? '#0284c7' : '#0f172a' ?>;">Semua Kategori</span>
-                        <span style="font-size: 0.73rem; color: #64748b;" class="num-tabular"><?= $overallCount ?> item &bull; <?= \App\Core\Helper::rupiah($overallTotal) ?></span>
+                       class="expense-cat-card <?= $isAllActive ? 'is-active' : '' ?>">
+                        <span class="expense-cat-card-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+                        </span>
+                        <span class="expense-cat-card-name">Semua Kategori</span>
+                        <span class="expense-cat-card-meta"><?= $overallCount ?> item &bull; <?= \App\Core\Helper::rupiah($overallTotal) ?></span>
                     </a>
 
-                    <!-- Kartu: Kategori dari database -->
                     <?php foreach ($kategoriList as $k):
                         $kid = $k['id_kategori_pengeluaran'];
                         $isKatActive = ($activeKategori === $kid);
@@ -84,109 +75,99 @@ if ($activeKategori !== 'Semua') {
                         $katCount = $catTotals[$kid]['count'] ?? 0;
                     ?>
                     <a href="<?= \App\Core\Helper::url('pengeluaran', ['kategori' => $kid, 'bulan' => $activeBulan]) ?>"
-                       class="expense-cat-card <?= $isKatActive ? 'is-active' : '' ?>"
-                       style="text-decoration: none; padding: 13px 15px; border-radius: 14px; border: <?= $isKatActive ? '1.5px solid #0284c7' : '1px solid #e2e8f0' ?>; background: <?= $isKatActive ? '#f0f9ff' : '#ffffff' ?>; display: flex; flex-direction: column; gap: 6px; transition: all 0.15s ease;">
-                        <div style="color: <?= $isKatActive ? '#0284c7' : '#475569' ?>; display: flex; align-items: center;">
-                            <?= $catIcon(17, $k['nama_kategori']) ?>
-                        </div>
-                        <span style="font-size: 0.85rem; font-weight: 700; color: <?= $isKatActive ? '#0284c7' : '#0f172a' ?>;"><?= htmlspecialchars($k['nama_kategori']) ?></span>
-                        <span style="font-size: 0.73rem; color: #64748b;" class="num-tabular"><?= $katCount ?> item &bull; <?= \App\Core\Helper::rupiah($katTotal) ?></span>
+                       class="expense-cat-card <?= $isKatActive ? 'is-active' : '' ?>">
+                        <span class="expense-cat-card-icon"><?= $catIcon(16, $k['nama_kategori']) ?></span>
+                        <span class="expense-cat-card-name"><?= htmlspecialchars($k['nama_kategori']) ?></span>
+                        <span class="expense-cat-card-meta"><?= $katCount ?> item &bull; <?= \App\Core\Helper::rupiah($katTotal) ?></span>
                     </a>
                     <?php endforeach; ?>
                 </div>
             </div>
 
-            <!-- 2. RIWAYAT PENGELUARAN -->
-            <div class="bento-card" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 20px 22px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
-                <div style="margin-bottom: 14px;">
-                    <div style="font-size: 0.96rem; font-weight: 700; color: #0f172a; letter-spacing: -0.01em;">Riwayat Pengeluaran</div>
-                    <div style="font-size: 0.77rem; color: #64748b; margin-top: 3px;">Catatan lengkap nominal, waktu transaksi, dan keterangan belanja outlet</div>
+            <!-- 2. Riwayat Pengeluaran -->
+            <div class="bento-card">
+                <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                    <div>
+                        <div class="bento-card-title" style="font-size: 0.94rem;">Riwayat pengeluaran</div>
+                        <div class="bento-card-sub" style="margin-top: 2px;">Catatan nominal, waktu transaksi, dan keterangan belanja outlet</div>
+                    </div>
+                    <span id="expenseBadgeCount" class="badge-wcag-info num-tabular"><?= count($pengeluaran) ?> item</span>
                 </div>
 
-                <!-- Input Pencarian & Filter Bulan -->
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
-                    <div style="position: relative; flex: 1 1 240px; max-width: 380px;">
-                        <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; display: flex; align-items: center; pointer-events: none;">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <!-- Pencarian & Filter Bulan -->
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                    <div style="position: relative; flex: 1 1 220px; max-width: 340px;">
+                        <span style="position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #64748B; display: flex; align-items: center; pointer-events: none;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                         </span>
                         <input type="text" id="expenseSearchInput" class="form-control"
-                            placeholder="Cari pengeluaran..."
-                            style="width: 100%; height: 38px; padding-left: 38px; border-radius: 12px; border: 1px solid #e2e8f0; font-size: 0.82rem; background: #ffffff;"
+                            placeholder="Cari keterangan atau kategori..."
+                            style="height: 36px; min-height: 36px; padding-left: 34px; border-radius: 10px; font-size: 0.8rem;"
                             oninput="handleExpenseFilter(this.value)">
                     </div>
 
-                    <div style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                        <a href="<?= \App\Core\Helper::url('pengeluaran', ['kategori' => $activeKategori, 'bulan' => 'semua']) ?>"
-                           style="text-decoration: none; padding: 6px 12px; border-radius: 9999px; font-size: 0.76rem; font-weight: <?= ($activeBulan === 'semua') ? '700' : '500' ?>; color: <?= ($activeBulan === 'semua') ? '#ffffff' : '#475569' ?>; background: <?= ($activeBulan === 'semua') ? '#0ea5e9' : '#f1f5f9' ?>;">
-                            Semua Bulan
-                        </a>
-                        <a href="<?= \App\Core\Helper::url('pengeluaran', ['kategori' => $activeKategori, 'bulan' => date('Y-m')]) ?>"
-                           style="text-decoration: none; padding: 6px 12px; border-radius: 9999px; font-size: 0.76rem; font-weight: <?= ($activeBulan === date('Y-m')) ? '700' : '500' ?>; color: <?= ($activeBulan === date('Y-m')) ? '#ffffff' : '#475569' ?>; background: <?= ($activeBulan === date('Y-m')) ? '#0ea5e9' : '#f1f5f9' ?>;">
-                            Bulan Ini
-                        </a>
-                        <input type="month" value="<?= ($activeBulan !== 'semua') ? htmlspecialchars($activeBulan) : '' ?>"
-                            onchange="if(this.value){ window.location.href = '<?= \App\Core\Helper::url('pengeluaran', ['kategori' => $activeKategori]) ?>&bulan=' + encodeURIComponent(this.value); }"
-                            style="height: 32px; border-radius: 9999px; border: 1px solid #cbd5e1; padding: 0 10px; font-size: 0.75rem; color: #334155; background: #ffffff;"
-                            title="Filter bulan tertentu">
+                    <div style="display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <div class="period-pills-group" role="group" aria-label="Filter bulan pengeluaran">
+                            <a href="<?= \App\Core\Helper::url('pengeluaran', ['kategori' => $activeKategori, 'bulan' => 'semua']) ?>"
+                               class="period-pill-btn <?= ($activeBulan === 'semua') ? 'active' : '' ?>">Semua Bulan</a>
+                            <a href="<?= \App\Core\Helper::url('pengeluaran', ['kategori' => $activeKategori, 'bulan' => date('Y-m')]) ?>"
+                               class="period-pill-btn <?= ($activeBulan === date('Y-m')) ? 'active' : '' ?>">Bulan Ini</a>
+                        </div>
+                        <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; color: #475569; font-weight: 500;">
+                            <span>Bulan:</span>
+                            <input type="month" value="<?= ($activeBulan !== 'semua') ? htmlspecialchars($activeBulan) : '' ?>"
+                                onchange="if(this.value){ window.location.href = '<?= \App\Core\Helper::url('pengeluaran', ['kategori' => $activeKategori]) ?>&bulan=' + encodeURIComponent(this.value); }"
+                                style="height: 34px; border-radius: 10px; border: 1px solid #CBD5E1; padding: 0 10px; font-size: 0.76rem; color: #0F172A; background: #FFFFFF;"
+                                title="Pilih bulan tertentu">
+                        </label>
                     </div>
                 </div>
 
-                <!-- Item Count Badge -->
-                <div style="margin-bottom: 12px;">
-                    <span id="expenseBadgeCount" style="display: inline-flex; align-items: center; background: #e0f2fe; color: #0284c7; padding: 4px 12px; border-radius: 9999px; font-size: 0.74rem; font-weight: 700;">
-                        <?= count($pengeluaran) ?> item
-                    </span>
-                </div>
-
                 <!-- Daftar Baris Pengeluaran -->
-                <div id="expenseListWrap" style="display: flex; flex-direction: column; gap: 10px;">
+                <div id="expenseListWrap" style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px;">
                     <?php if (empty($pengeluaran)): ?>
-                        <div style="text-align: center; padding: 36px; color: #64748b; font-size: 0.82rem; border: 1px dashed #e2e8f0; border-radius: 14px;">
+                        <div style="text-align: center; padding: 32px 16px; color: #475569; font-size: 0.82rem; border: 1px dashed #CBD5E1; border-radius: 12px;">
                             Belum ada riwayat pengeluaran yang tercatat pada kriteria ini.
                         </div>
                     <?php else: ?>
-                        <?php foreach ($pengeluaran as $item): 
+                        <?php foreach ($pengeluaran as $item):
                             $kName = $item['nama_kategori'] ?? 'Lain-lain';
                             $ts = strtotime($item['tanggal_pengeluaran']);
-                            $dateFmt = date('Y-m-d • H:i', $ts);
+                            $dateFmt = date('d M Y • H:i', $ts);
                             $rawDate = date('Y-m-d\TH:i', $ts);
+                            $nominalInt = (int)round((float)$item['jumlah']);
                         ?>
-                            <div class="expense-row-card" data-cat="<?= htmlspecialchars($kName) ?>" style="background: #ffffff; border: 1px solid #f1f5f9; border-radius: 14px; padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); transition: all 0.15s ease;">
-                                <!-- Left: Squircle Icon + Title/Category + Date -->
-                                <div style="display: flex; align-items: center; gap: 14px; min-width: 0;">
-                                    <div style="width: 42px; height: 42px; border-radius: 12px; border: 1px solid #bae6fd; background: #f0f9ff; color: #0284c7; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                                        <?= $catIcon(18, $kName) ?>
-                                    </div>
+                            <div class="expense-row-card" data-cat="<?= htmlspecialchars($kName) ?>">
+                                <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+                                    <div class="expense-icon-box"><?= $catIcon(17, $kName) ?></div>
                                     <div style="min-width: 0;">
                                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                            <span class="exp-title-text" style="font-weight: 700; font-size: 0.88rem; color: #0f172a;">
+                                            <span class="exp-title-text" style="font-weight: 600; font-size: 0.86rem; color: #0F172A;">
                                                 <?= htmlspecialchars($item['keterangan']) ?>
                                             </span>
-                                            <span style="font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: #f1f5f9; color: #334155;">
+                                            <span style="font-size: 0.72rem; font-weight: 500; padding: 2px 8px; border-radius: 6px; background: #F1F5F9; color: #334155;">
                                                 <?= htmlspecialchars($kName) ?>
                                             </span>
                                         </div>
-                                        <div style="font-size: 0.75rem; color: #64748b; margin-top: 3px;">
-                                            <?= $dateFmt ?>
+                                        <div class="num-tabular" style="font-size: 0.74rem; color: #475569; margin-top: 2px;">
+                                            <?= $dateFmt ?> WIB
                                         </div>
                                     </div>
                                 </div>
 
-                                <!-- Right: Nominal + Action Buttons (Edit & Hapus) -->
-                                <div style="display: flex; align-items: center; gap: 14px; flex-shrink: 0;">
-                                    <span class="num-tabular" style="font-size: 0.95rem; font-weight: 800; color: #0f172a;">
+                                <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0; flex-wrap: wrap;">
+                                    <span class="num-tabular" style="font-size: 0.92rem; font-weight: 700; color: #0F172A;">
                                         <?= \App\Core\Helper::rupiah($item['jumlah']) ?>
                                     </span>
-                                    <div style="display: flex; align-items: center; gap: 8px;">
-                                        <button type="button" class="btn-expense-edit"
+                                    <div style="display: inline-flex; align-items: center; gap: 6px;">
+                                        <button type="button" class="expense-btn-sm"
                                             onclick="openEditExpenseModal(<?= htmlspecialchars(json_encode([
                                                 'id' => $item['id_pengeluaran'],
                                                 'keterangan' => $item['keterangan'],
-                                                'jumlah' => (float)$item['jumlah'],
+                                                'jumlah' => $nominalInt,
                                                 'kategori' => $item['id_kategori_pengeluaran'],
                                                 'tanggal' => $rawDate
-                                            ]), ENT_QUOTES, 'UTF-8') ?>)"
-                                            style="border: 1px solid #e2e8f0; background: #ffffff; color: #334155; font-size: 0.75rem; font-weight: 600; padding: 5px 14px; border-radius: 9999px; cursor: pointer; transition: all 0.15s ease;">
+                                            ]), ENT_QUOTES, 'UTF-8') ?>)">
                                             Edit
                                         </button>
                                         <form action="<?= \App\Core\Helper::url('pengeluaran', ['action' => 'delete']) ?>" method="POST" style="margin: 0; display: inline;"
@@ -197,10 +178,7 @@ if ($activeKategori !== 'Semua') {
                                             data-confirm-btn="Ya, Hapus Catatan"
                                             data-confirm-type="danger">
                                             <input type="hidden" name="id_pengeluaran" value="<?= $item['id_pengeluaran'] ?>">
-                                            <button type="submit" class="btn-expense-del"
-                                                style="border: 1px solid #fecaca; background: #ffffff; color: #ef4444; font-size: 0.75rem; font-weight: 600; padding: 5px 14px; border-radius: 9999px; cursor: pointer; transition: all 0.15s ease;">
-                                                Hapus
-                                            </button>
+                                            <button type="submit" class="expense-btn-sm is-danger">Hapus</button>
                                         </form>
                                     </div>
                                 </div>
@@ -211,103 +189,72 @@ if ($activeKategori !== 'Semua') {
             </div>
         </div>
 
-        <!-- ========================================================================
-             KOLOM KANAN: RINGKASAN PENGELUARAN (FOTO 3)
-             ======================================================================== -->
+        <!-- KOLOM KANAN: RINGKASAN PENGELUARAN -->
         <div style="display: flex; flex-direction: column; gap: 16px;">
-            <div class="bento-card" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 22px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); display: flex; flex-direction: column; gap: 14px;">
-                <div style="font-size: 0.98rem; font-weight: 700; color: #0f172a; letter-spacing: -0.01em;">
-                    Ringkasan Pengeluaran
+            <div class="bento-card" style="gap: 12px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                    <span class="bento-card-title" style="font-size: 0.94rem;">Ringkasan pengeluaran</span>
+                    <span class="badge-wcag-info"><?= htmlspecialchars($activeKatName) ?></span>
                 </div>
 
-                <!-- Rincian Tiap Kategori dari database -->
-                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 2px;">
+                <div style="display: flex; flex-direction: column; gap: 10px;">
                     <?php foreach ($kategoriList as $k):
                         $kid = $k['id_kategori_pengeluaran'];
                     ?>
                     <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.82rem;">
                         <span style="color: #334155; display: inline-flex; align-items: center; gap: 6px;">
-                            <span style="color: #0284c7; display: inline-flex;"><?= $catIcon(14, $k['nama_kategori']) ?></span>
+                            <span style="color: #0369A1; display: inline-flex;"><?= $catIcon(14, $k['nama_kategori']) ?></span>
                             <?= htmlspecialchars($k['nama_kategori']) ?>
                         </span>
-                        <span class="num-tabular" style="font-weight: 700; color: #0f172a; font-size: 0.85rem;">
+                        <span class="num-tabular" style="font-weight: 600; color: #0F172A;">
                             <?= \App\Core\Helper::rupiah($catTotals[$kid]['total'] ?? 0) ?>
                         </span>
                     </div>
                     <?php endforeach; ?>
                 </div>
 
-                <div style="border-top: 1px solid #f1f5f9; margin: 4px 0;"></div>
-
-                <!-- Total Pengeluaran -->
-                <div style="display: flex; align-items: center; justify-content: space-between;">
-                    <span style="color: #334155; font-size: 0.84rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v3"/><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M12 12v4"/><path d="M10 14h4"/></svg>
-                        Total Pengeluaran
-                    </span>
-                    <span class="num-tabular" style="font-size: 1.15rem; font-weight: 800; color: #0284c7;">
+                <div style="border-top: 1px solid #E2E8F0; padding-top: 12px; display: flex; align-items: baseline; justify-content: space-between;">
+                    <span style="color: #334155; font-size: 0.84rem; font-weight: 600;">Total pengeluaran</span>
+                    <span class="num-tabular" style="font-size: 1.15rem; font-weight: 700; color: #0369A1;">
                         <?= \App\Core\Helper::rupiah($overallTotal) ?>
                     </span>
                 </div>
 
-                <!-- Filter Aktif -->
-                <div style="display: flex; align-items: center; justify-content: space-between;">
-                    <span style="color: #64748b; font-size: 0.80rem; display: inline-flex; align-items: center; gap: 6px;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                        Filter Aktif
-                    </span>
-                    <span style="background: #e0f2fe; color: #0284c7; padding: 3px 10px; border-radius: 9999px; font-size: 0.74rem; font-weight: 700;">
-                        &bull; <?= htmlspecialchars($activeKatName) ?>
-                    </span>
+                <p style="font-size: 0.74rem; color: #475569; margin: 0; line-height: 1.45;">
+                    Setiap pengeluaran yang dicatat otomatis mengurangi Laba Bersih di Laporan Keuangan.
+                </p>
+
+                <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px;">
+                    <button type="button" onclick="openAddExpenseModal()" class="btn-solid-primary" style="width: 100%; height: 40px;">
+                        <span>+ Tambah pengeluaran baru</span>
+                    </button>
+                    <a href="<?= \App\Core\Helper::url('laporan') ?>" class="btn-outline-neutral" style="width: 100%; height: 38px;">
+                        Lihat Laporan Keuangan
+                    </a>
                 </div>
-
-                <!-- Tips Callout: Sinkronisasi Laba -->
-                <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 14px; padding: 14px; margin-top: 4px;">
-                    <div style="display: flex; align-items: center; gap: 7px; color: #0284c7;">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                        <strong style="font-size: 0.82rem; color: #0f172a;">Tips: Sinkronisasi Laba</strong>
-                    </div>
-                    <p style="font-size: 0.76rem; color: #475569; margin: 6px 0 0 0; line-height: 1.45;">
-                        Setiap pengeluaran yang dicatat otomatis memotong hitungan Laba Bersih pada Laporan Keuangan.
-                    </p>
-                </div>
-
-                <!-- Tombol Primary: + Tambah Pengeluaran Baru -->
-                <button type="button" onclick="openAddExpenseModal()"
-                    style="margin-top: 4px; width: 100%; height: 42px; background: #0ea5e9; color: #ffffff; font-weight: 700; font-size: 0.84rem; border: none; border-radius: 9999px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.3); transition: all 0.15s ease;">
-                    <span style="font-size: 1.1rem; line-height: 1;">+</span> Tambah pengeluaran baru
-                </button>
-
-                <!-- Tombol Secondary: Lihat Laporan Keuangan -->
-                <a href="<?= \App\Core\Helper::url('laporan') ?>"
-                    style="width: 100%; height: 40px; background: #ffffff; color: #0f172a; font-weight: 600; font-size: 0.84rem; border: 1px solid #e2e8f0; border-radius: 9999px; text-decoration: none; display: flex; align-items: center; justify-content: center; transition: all 0.15s ease;">
-                    Lihat Laporan Keuangan
-                </a>
             </div>
         </div>
     </div>
 </div>
 
-<!-- ========================================================================
-     MODAL TAMBAH & EDIT PENGELUARAN
-     ======================================================================== -->
+<!-- MODAL TAMBAH & EDIT PENGELUARAN -->
 <div id="expenseModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(4px); z-index: 999; align-items: center; justify-content: center; padding: 20px;">
-    <div style="background: #ffffff; border-radius: 20px; width: 100%; max-width: 480px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04); overflow: hidden; animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);">
-        <div style="padding: 18px 24px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between;">
-            <strong id="modalExpenseTitle" style="font-size: 0.98rem; font-weight: 700; color: #0f172a;">Catat Pengeluaran Baru</strong>
-            <button type="button" onclick="closeExpenseModal()" style="border: none; background: #f1f5f9; color: #64748b; width: 28px; height: 28px; border-radius: 8px; font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center;">&times;</button>
+    <div style="background: #FFFFFF; border-radius: 16px; width: 100%; max-width: 460px; box-shadow: 0 20px 30px -10px rgba(15, 23, 42, 0.2); border: 1px solid #E2E8F0; overflow: hidden;">
+        <div style="padding: 16px 20px; border-bottom: 1px solid #F1F5F9; display: flex; align-items: center; justify-content: space-between;">
+            <strong id="modalExpenseTitle" style="font-size: 0.96rem; font-weight: 600; color: #0F172A;">Catat Pengeluaran Baru</strong>
+            <button type="button" onclick="closeExpenseModal()" style="border: none; background: #F1F5F9; color: #475569; width: 28px; height: 28px; border-radius: 8px; font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center;" aria-label="Tutup">&times;</button>
         </div>
-        <form id="expenseModalForm" action="<?= \App\Core\Helper::url('pengeluaran', ['action' => 'store']) ?>" method="POST" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 14px;">
+        <form id="expenseModalForm" action="<?= \App\Core\Helper::url('pengeluaran', ['action' => 'store']) ?>" method="POST" style="padding: 20px; display: flex; flex-direction: column; gap: 14px;">
             <input type="hidden" name="id_pengeluaran" id="m_id_pengeluaran" value="">
 
             <div>
-                <label style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 5px;">Tanggal & Waktu</label>
-                <input type="datetime-local" name="tanggal_pengeluaran" id="m_tanggal" class="form-control" style="width: 100%; height: 38px; border-radius: 10px; border: 1px solid #cbd5e1; padding: 0 12px; font-size: 0.82rem;" required>
+                <label for="m_tanggal" style="display: block; font-size: 0.78rem; font-weight: 600; color: #334155; margin-bottom: 4px;">Tanggal &amp; Waktu</label>
+                <input type="datetime-local" name="tanggal_pengeluaran" id="m_tanggal" class="form-control" style="height: 38px; min-height: 38px; border-radius: 10px; font-size: 0.82rem;" required>
             </div>
 
             <div>
-                <label style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 5px;">Kategori Pengeluaran</label>
-                <select name="id_kategori_pengeluaran" id="m_kategori" class="form-control" style="width: 100%; height: 38px; border-radius: 10px; border: 1px solid #cbd5e1; padding: 0 12px; font-size: 0.82rem;" required>
+                <label for="m_kategori" style="display: block; font-size: 0.78rem; font-weight: 600; color: #334155; margin-bottom: 4px;">Kategori Pengeluaran</label>
+                <select name="id_kategori_pengeluaran" id="m_kategori" class="form-control" style="height: 38px; min-height: 38px; border-radius: 10px; font-size: 0.82rem;" required>
                     <?php foreach ($kategoriList as $k): ?>
                         <option value="<?= $k['id_kategori_pengeluaran'] ?>"><?= htmlspecialchars($k['nama_kategori']) ?></option>
                     <?php endforeach; ?>
@@ -315,18 +262,18 @@ if ($activeKategori !== 'Semua') {
             </div>
 
             <div>
-                <label style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 5px;">Keterangan Belanja</label>
-                <input type="text" name="keterangan" id="m_keterangan" placeholder="Contoh: Deterjen cair 5L, Token listrik" class="form-control" style="width: 100%; height: 38px; border-radius: 10px; border: 1px solid #cbd5e1; padding: 0 12px; font-size: 0.82rem;" required>
+                <label for="m_keterangan" style="display: block; font-size: 0.78rem; font-weight: 600; color: #334155; margin-bottom: 4px;">Keterangan Belanja</label>
+                <input type="text" name="keterangan" id="m_keterangan" placeholder="Contoh: Deterjen cair 5L, Token listrik" class="form-control" style="height: 38px; min-height: 38px; border-radius: 10px; font-size: 0.82rem;" required>
             </div>
 
             <div>
-                <label style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 5px;">Nominal (Rp)</label>
-                <input type="number" name="jumlah" id="m_jumlah" placeholder="0" min="1000" step="500" class="form-control" style="width: 100%; height: 38px; border-radius: 10px; border: 1px solid #cbd5e1; padding: 0 12px; font-size: 0.88rem; font-weight: 700;" required>
+                <label for="m_jumlah" style="display: block; font-size: 0.78rem; font-weight: 600; color: #334155; margin-bottom: 4px;">Nominal (Rp)</label>
+                <input type="number" name="jumlah" id="m_jumlah" placeholder="0" min="1000" step="500" class="form-control num-tabular" style="height: 38px; min-height: 38px; border-radius: 10px; font-size: 0.88rem; font-weight: 600;" required>
             </div>
 
-            <div style="display: flex; gap: 10px; margin-top: 10px;">
-                <button type="button" onclick="closeExpenseModal()" style="flex: 1; height: 38px; border: 1px solid #e2e8f0; background: #ffffff; color: #475569; font-size: 0.82rem; font-weight: 600; border-radius: 10px; cursor: pointer;">Batal</button>
-                <button type="submit" id="btnSubmitExpense" style="flex: 1; height: 38px; border: none; background: #0284c7; color: #ffffff; font-size: 0.82rem; font-weight: 700; border-radius: 10px; cursor: pointer;">Simpan</button>
+            <div style="display: flex; gap: 10px; margin-top: 6px;">
+                <button type="button" onclick="closeExpenseModal()" class="btn-outline-neutral" style="flex: 1; height: 38px;">Batal</button>
+                <button type="submit" id="btnSubmitExpense" class="btn-solid-primary" style="flex: 1; height: 38px;">Simpan</button>
             </div>
         </form>
     </div>
@@ -356,14 +303,13 @@ function openAddExpenseModal() {
     const form = document.getElementById('expenseModalForm');
     const title = document.getElementById('modalExpenseTitle');
     if (!modal || !form) return;
-    
+
     title.textContent = 'Tambah Pengeluaran Baru';
     form.action = '<?= \App\Core\Helper::url('pengeluaran', ['action' => 'store']) ?>';
     document.getElementById('m_id_pengeluaran').value = '';
     document.getElementById('m_keterangan').value = '';
     document.getElementById('m_jumlah').value = '';
-    
-    // Set current date-time in local ISO format
+
     const now = new Date();
     const offset = now.getTimezoneOffset() * 60000;
     const localISOTime = (new Date(now - offset)).toISOString().slice(0, 16);

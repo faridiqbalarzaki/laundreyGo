@@ -86,15 +86,28 @@
   const rawServices = (window.POS_DATA && window.POS_DATA.services) || [];
   const rawCustomers = (window.POS_DATA && window.POS_DATA.customers) || [];
 
-  // Build catalog from DB services (POS_DATA.services)
-  function pickServiceIcon(name) {
-    const n = String(name || '').toLowerCase();
-    if (n.includes('bed cover') || n.includes('selimut') || n.includes('sprei')) return 'bed';
-    if (n.includes('kilat') || n.includes('express')) return 'zap';
-    if (n.includes('setrika') && !n.includes('cuci')) return 'iron';
-    if (n.includes('kering saja') || (n.includes('cuci') && !n.includes('setrika'))) return 'washing-machine';
-    if (n.includes('satuan')) return 'package';
-    return 'shirt';
+  // Build catalog from DB services (POS_DATA.services) — mendukung kg, pcs, pasang, m2
+  function formatUnitLabel(unit) {
+    const u = String(unit || 'kg').trim().toLowerCase();
+    return u === 'm2' ? 'm²' : (u || 'kg');
+  }
+
+  function isDecimalUnit(unit) {
+    const u = String(unit || 'kg').trim().toLowerCase();
+    return u === 'kg' || u === 'm2';
+  }
+
+  function getStep3TitleByUnit(unit) {
+    const u = String(unit || 'kg').trim().toLowerCase();
+    if (u === 'm2') return 'Pilih Luas (m²)';
+    if (u === 'pasang') return 'Pilih Jumlah Pasang';
+    if (u === 'pcs') return 'Pilih Jumlah Item';
+    return 'Pilih Berat Cucian';
+  }
+
+  function renderServiceAssetIcon(iconUrl, altText, size = 20) {
+    const src = iconUrl || 'assets/img/services/cuci-setrika.svg';
+    return `<img src="${escapeHtmlAttr(src)}" alt="${escapeHtmlAttr(altText || 'Layanan')}" width="${size}" height="${size}" style="display:block;object-fit:contain;">`;
   }
 
   function formatEstLabel(hours) {
@@ -107,50 +120,66 @@
     return /kilat|express/i.test(s.nama_layanan) || /express/i.test(category);
   }
 
-  function mapKgService(s) {
+  function mapDirectService(s) {
     const hours = parseInt(s.estimasi_waktu, 10) || 24;
     const kilat = isKilatRow(s);
+    const unitRaw = String(s.satuan || 'kg').trim().toLowerCase();
     return {
       id: s.id_layanan,
       name: s.nama_layanan,
-      category: kilat ? 'Kilat' : 'Kiloan',
-      unit: 'kg',
-      price: parseFloat(s.harga) || 0,
+      category: kilat ? 'Kilat' : (s.nama_kategori || (unitRaw === 'kg' ? 'Kiloan' : 'Satuan')),
+      unit: unitRaw,
+      unitLabel: s.unit_label || formatUnitLabel(unitRaw),
+      isDecimal: isDecimalUnit(unitRaw),
+      price: Math.round(parseFloat(s.harga) || 0),
       estHours: hours,
       estText: formatEstLabel(hours),
-      icon: kilat ? 'zap' : pickServiceIcon(s.nama_layanan),
-      isKilat: kilat
+      iconUrl: s.ikon_url || 'assets/img/services/cuci-setrika.svg',
+      iconBg: s.ikon_bg || '',
+      isKilat: kilat,
+      isSatuanGroup: false
     };
   }
 
-  const kgRows = rawServices.filter(s => (s.satuan || 'kg') === 'kg');
+  // Semua layanan kg, m2, dan pasang tampil sebagai tile mandiri; pcs dikelompokkan rapi di Cuci Satuan
+  const directRows = rawServices.filter(s => String(s.satuan || 'kg').trim().toLowerCase() !== 'pcs');
   const satuanRows = rawServices
-    .filter(s => (s.satuan || '') === 'pcs')
+    .filter(s => String(s.satuan || '').trim().toLowerCase() === 'pcs')
     .map(s => ({
       id: s.id_layanan,
       name: s.nama_layanan,
-      price: parseFloat(s.harga) || 0,
+      unit: 'pcs',
+      unitLabel: 'pcs',
+      price: Math.round(parseFloat(s.harga) || 0),
       estHours: parseInt(s.estimasi_waktu, 10) || 24,
-      estText: formatEstLabel(s.estimasi_waktu)
+      estText: formatEstLabel(s.estimasi_waktu),
+      iconUrl: s.ikon_url || 'assets/img/services/satuan.svg',
+      iconBg: s.ikon_bg || ''
     }))
     .sort((a, b) => a.price - b.price);
 
-  // Tile per layanan kg (kiloan + kilat), lalu satu tile gabungan untuk semua layanan satuan
-  const SERVICES = kgRows.map(mapKgService);
+  const SERVICES = directRows.map(mapDirectService);
   if (satuanRows.length > 0) {
     const prices = satuanRows.map(v => v.price);
+    const minP = Math.min(...prices);
+    const maxP = Math.max(...prices);
     SERVICES.push({
       id: 'satuan-group',
       name: 'Cuci Satuan',
       category: 'Satuan',
       unit: 'pcs',
+      unitLabel: 'pcs',
+      isDecimal: false,
       variants: satuanRows,
-      minRate: Math.min(...prices),
-      maxRate: Math.max(...prices),
+      minRate: minP,
+      maxRate: maxP,
+      price: minP,
       estHours: Math.max(...satuanRows.map(v => v.estHours)),
       estText: satuanRows[0].estText,
-      icon: 'package',
-      isKilat: false
+      iconUrl: (window.POS_DATA && window.POS_DATA.satuanIconUrl) || 'assets/img/services/satuan.svg',
+      iconBg: 'rgba(16, 185, 129, 0.11)',
+      isKilat: false,
+      isSatuanGroup: true
     });
   }
 
@@ -162,8 +191,7 @@
     customers: rawCustomers.map(c => ({
       id: c.id_pelanggan,
       name: c.nama_pelanggan,
-      phone: c.no_telepon || '',
-      address: c.alamat || ''
+      phone: c.no_telepon || ''
     })),
     cartItems: [], // Multi-item cart
     posForm: {
@@ -187,17 +215,18 @@
   function getActiveService() {
     return STATE.services.find(s => s.id === STATE.posForm.serviceId)
       || STATE.services[0]
-      || { id: '', name: '-', unit: 'kg', price: 0, estHours: 24, estText: '-', category: 'Kiloan', isKilat: false, variants: null };
+      || { id: '', name: '-', unit: 'kg', unitLabel: 'kg', isDecimal: true, price: 0, estHours: 24, estText: '-', category: 'Kiloan', isKilat: false, isSatuanGroup: false, variants: null, iconUrl: 'assets/img/services/cuci-setrika.svg' };
   }
 
   function getPosTotals() {
     const activeSrv = getActiveService();
-    const isSatuan = activeSrv.category === 'Satuan';
+    const isSatuanGroup = Boolean(activeSrv.isSatuanGroup && activeSrv.variants && activeSrv.variants.length > 0);
+    const isDecimal = Boolean(activeSrv.isDecimal);
 
     let weightVal = 0;
     const rawWeight = String(STATE.posForm.weightStr || '').trim();
     if (rawWeight !== '' && rawWeight !== '0') {
-      if (isSatuan) {
+      if (!isDecimal) {
         weightVal = parseInt(rawWeight, 10) || 0;
         if (weightVal < 0) weightVal = 0;
       } else {
@@ -207,8 +236,8 @@
       }
     }
 
-    const appliedRate = isSatuan ? STATE.posForm.variantPrice : activeSrv.price;
-    const itemSubtotal = weightVal * appliedRate;
+    const appliedRate = isSatuanGroup ? STATE.posForm.variantPrice : activeSrv.price;
+    const itemSubtotal = Math.round(weightVal * appliedRate);
 
     // Total tagihan gabungan dari seluruh cartItems jika ada, atau item saat ini jika cart kosong
     let totalTagihan = 0;
@@ -234,7 +263,8 @@
 
     return {
       activeSrv,
-      isSatuan,
+      isSatuan: isSatuanGroup,
+      isDecimal,
       weightVal,
       appliedRate,
       itemSubtotal,
@@ -274,6 +304,7 @@
     const {
       activeSrv,
       isSatuan,
+      isDecimal,
       weightVal,
       appliedRate,
       itemSubtotal,
@@ -286,14 +317,21 @@
     const switchAnimClass = STATE.justSwitchedService ? 'is-switching' : '';
     STATE.justSwitchedService = false;
 
-    let estimasiText = activeSrv.estHours <= 12
-      ? `~${activeSrv.estText} hari ini`
-      : `~${activeSrv.estText} ke depan`;
+    let effectiveEstHours = activeSrv.estHours || 24;
+    if (STATE.cartItems && STATE.cartItems.length > 0) {
+      const hasKilatCart = STATE.cartItems.some(it => it.isKilat);
+      const maxCartEst = Math.max(...STATE.cartItems.map(it => Number(it.estHours) || 24));
+      effectiveEstHours = hasKilatCart ? Math.min(maxCartEst, 6) : maxCartEst;
+    }
+    const effectiveEstText = formatEstLabel(effectiveEstHours);
+    let estimasiText = effectiveEstHours <= 12
+      ? `~${effectiveEstText} hari ini`
+      : `~${effectiveEstText} ke depan`;
 
-    const hasCustomer = !!(STATE.posForm.selectedCustomer || (STATE.posForm.customerNameInput && STATE.posForm.customerNameInput.trim()));
+    const hasCustomer = Boolean(STATE.posForm.selectedCustomer);
     const activeCustName = STATE.posForm.selectedCustomer
       ? STATE.posForm.selectedCustomer.name
-      : (STATE.posForm.customerNameInput.trim() || 'Belum Dipilih');
+      : (STATE.posForm.customerNameInput && STATE.posForm.customerNameInput.trim() ? 'Belum Terdaftar' : 'Belum Dipilih');
 
     root.innerHTML = `
       <div class="pos-grid-container">
@@ -315,11 +353,17 @@
                 <input type="text" id="pos-cust-search" class="form-control" 
                   placeholder="Cari atau isi nama / no. HP pelanggan..." 
                   value="${STATE.posForm.selectedCustomer ? escapeHtmlAttr(STATE.posForm.selectedCustomer.name + ' (' + STATE.posForm.selectedCustomer.phone + ')') : escapeHtmlAttr(STATE.posForm.customerNameInput)}"
+                  ${STATE.posForm.selectedCustomer ? 'readonly style="background:#f0f9ff;border-color:#bae6fd;color:#0369a1;font-weight:700;"' : ''}
                   autocomplete="off">
                 <div class="autocomplete-float-list" id="pos-cust-dropdown" style="display:none; top: calc(100% + 4px);"></div>
               </div>
 
-              <div class="customer-quick-actions">
+              <div class="customer-quick-actions" style="display:flex;gap:6px;">
+                ${STATE.posForm.selectedCustomer ? `
+                  <button type="button" class="btn btn-secondary" id="btn-unlock-cust" title="Ganti pelanggan" onclick="window.POS_APP_UNLOCK_CUST()">
+                    Ganti
+                  </button>
+                ` : ''}
                 <button type="button" class="btn btn-secondary" style="color: var(--primary);" id="btn-add-cust-trigger" title="Tambah pelanggan baru">
                   + Baru
                 </button>
@@ -339,14 +383,14 @@
 
             <div class="services-tile-grid">
               ${STATE.services.map(srv => `
-                  <div class="service-tile ${srv.id === STATE.posForm.serviceId ? 'active' : ''} ${srv.isKilat ? 'is-kilat' : ''} ${srv.category === 'Satuan' ? 'is-satuan-wide' : ''}" data-srv-id="${srv.id}">
+                  <div class="service-tile ${srv.id === STATE.posForm.serviceId ? 'active' : ''} ${srv.isKilat ? 'is-kilat' : ''} ${srv.isSatuanGroup ? 'is-satuan-wide' : ''}" data-srv-id="${srv.id}">
                     <div class="service-tile-left">
-                      <div class="service-tile-icon">
-                        ${getSvgIcon(srv.icon)}
+                      <div class="service-tile-icon" ${srv.iconBg ? `style="background: ${srv.iconBg};"` : ''}>
+                        ${renderServiceAssetIcon(srv.iconUrl, srv.name, 20)}
                       </div>
                       <div>
                         <div class="service-tile-name">${escapeHtmlAttr(srv.name)}</div>
-                        <div class="service-tile-rate">${srv.category === 'Satuan' ? `${formatRp(srv.minRate)} - ${formatRp(srv.maxRate)}/${srv.unit}` : `${formatRp(srv.price)}/${srv.unit}`}</div>
+                        <div class="service-tile-rate">${srv.isSatuanGroup ? (srv.minRate === srv.maxRate ? `${formatRp(srv.minRate)}/${srv.unitLabel}` : `${formatRp(srv.minRate)} - ${formatRp(srv.maxRate)}/${srv.unitLabel}`) : `${formatRp(srv.price)}/${srv.unitLabel}`}</div>
                       </div>
                     </div>
                     <span class="service-tile-badge">${srv.estText}</span>
@@ -357,12 +401,12 @@
 
           <!-- LANGKAH 3 (KALKULATOR) & LANGKAH 4 (CATATAN) -->
           <div class="pos-input-split">
-            <!-- LANGKAH 3: PILIH BERAT / JUMLAH -->
+            <!-- LANGKAH 3: PILIH BERAT / JUMLAH / LUAS -->
             <div class="pos-split-step-col">
               <div class="pos-step-header">
                 <span class="pos-step-title-wrap">
                   <span class="pos-step-badge">3</span>
-                  <span class="pos-step-label">Pilih ${isSatuan ? 'Jumlah Item' : 'Berat Cucian'}</span>
+                  <span class="pos-step-label">${getStep3TitleByUnit(activeSrv.unit)}</span>
                 </span>
                 <span class="pos-step-hint">Angka / Enter</span>
               </div>
@@ -370,12 +414,12 @@
                 <div class="keypad-card-clean ${switchAnimClass}">
                   <div class="keypad-display-head">
                     <div class="keypad-head-meta">
-                      <span class="keypad-service-name">${activeSrv.name}</span>
-                      <span id="keypad-rate-tag" class="keypad-rate-tag num-tabular">${formatRp(appliedRate)}/${activeSrv.unit}</span>
+                      <span class="keypad-service-name">${escapeHtmlAttr(activeSrv.name)}</span>
+                      <span id="keypad-rate-tag" class="keypad-rate-tag num-tabular">${formatRp(appliedRate)}/${activeSrv.unitLabel}</span>
                     </div>
                     <div class="keypad-readout-row">
                       <span id="keypad-weight-val" class="keypad-readout-num num-tabular" style="${!STATE.posForm.weightStr || weightVal <= 0 ? 'opacity: 0.45;' : ''}">${STATE.posForm.weightStr || '0'}</span>
-                      <span class="keypad-readout-unit">${activeSrv.unit}</span>
+                      <span class="keypad-readout-unit">${activeSrv.unitLabel}</span>
                     </div>
                     <div class="keypad-subtotal-bar">
                       <span class="keypad-subtotal-label">Subtotal</span>
@@ -394,18 +438,18 @@
                     <button type="button" class="btn-numpad-cell" data-num="4">4</button>
                     <button type="button" class="btn-numpad-cell" data-num="5">5</button>
                     <button type="button" class="btn-numpad-cell" data-num="6">6</button>
-                    <button type="button" class="btn-numpad-cell is-utility" data-add="${isSatuan ? 1 : 0.5}" title="Tambah cepat">
-                      +${isSatuan ? '1' : '0,5'}
+                    <button type="button" class="btn-numpad-cell is-utility" data-add="${isDecimal ? 0.5 : 1}" title="Tambah cepat">
+                      +${isDecimal ? '0,5' : '1'}
                     </button>
 
                     <button type="button" class="btn-numpad-cell" data-num="7">7</button>
                     <button type="button" class="btn-numpad-cell" data-num="8">8</button>
                     <button type="button" class="btn-numpad-cell" data-num="9">9</button>
-                    <button type="button" class="btn-numpad-cell is-utility" data-add="${isSatuan ? 2 : 1}" title="Tambah cepat">
-                      +${isSatuan ? '2' : '1'}
+                    <button type="button" class="btn-numpad-cell is-utility" data-add="${isDecimal ? 1 : 2}" title="Tambah cepat">
+                      +${isDecimal ? '1' : '2'}
                     </button>
 
-                    ${isSatuan
+                    ${!isDecimal
                       ? `<button type="button" class="btn-numpad-cell is-utility" data-add="-1" title="Kurangi 1">-1</button>`
                       : `<button type="button" class="btn-numpad-cell" data-num="," title="Koma desimal">,</button>`
                     }
@@ -413,13 +457,6 @@
                     <button type="button" class="btn-numpad-cell is-clear" data-action="clear" title="Kosongkan angka">C</button>
                     <button type="button" class="btn-numpad-cell is-utility" data-add="5" title="Tambah 5">+5</button>
                   </div>
-
-                  <button type="button" class="keypad-submit-footer" id="btn-confirm-weight">
-                    <span id="keypad-confirm-icon" class="keypad-icon-swap">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                    </span>
-                    <span id="keypad-confirm-label">Terapkan ke Nota</span>
-                  </button>
                 </div>
               </div>
             </div>
@@ -439,11 +476,16 @@
                 ${isSatuan && activeSrv.variants ? `
                   <div class="quiet-option-group" id="pos-satuan-group">
                     <span class="quiet-group-label">Item Satuan</span>
-                    <div class="rate-segmented-pill">
+                    <div class="rate-segmented-pill" style="display: flex; flex-direction: column; gap: 6px; background: transparent; border: none; padding: 0; width: 100%;">
                       ${activeSrv.variants.map(v => `
                         <button type="button" class="rate-pill-btn ${STATE.posForm.variantId === v.id ? 'active' : ''}"
-                          data-var-id="${v.id}" data-var-price="${v.price}">
-                          ${escapeHtmlAttr(v.name)}  •  ${formatRpCompact(v.price)}
+                          data-var-id="${v.id}" data-var-price="${v.price}"
+                          style="display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 7px 11px; border-radius: 10px; border: 1px solid ${STATE.posForm.variantId === v.id ? '#0284c7' : '#e2e8f0'}; background: ${STATE.posForm.variantId === v.id ? '#f0f9ff' : '#ffffff'}; color: ${STATE.posForm.variantId === v.id ? '#0284c7' : '#334155'}; font-size: 0.78rem; font-weight: ${STATE.posForm.variantId === v.id ? '700' : '600'};">
+                          <span style="display: inline-flex; align-items: center; gap: 7px;">
+                            ${renderServiceAssetIcon(v.iconUrl, v.name, 16)}
+                            <span>${escapeHtmlAttr(v.name)}</span>
+                          </span>
+                          <span class="num-tabular" style="font-weight: 700;">${formatRp(v.price)}</span>
                         </button>
                       `).join('')}
                     </div>
@@ -468,6 +510,12 @@
                     value="${escapeHtmlAttr(STATE.posForm.customNote || '')}">
                 </div>
               </div>
+              <button type="button" class="keypad-submit-footer" id="btn-confirm-weight" style="width: 100%; height: 36px; min-height: 36px; padding: 0 12px; font-size: 0.78rem; border-radius: 10px; margin-top: 8px;">
+                <span id="keypad-confirm-icon" class="keypad-icon-swap">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+                <span id="keypad-confirm-label">Terapkan ke Nota</span>
+              </button>
             </div>
           </div>
         </div>
@@ -498,7 +546,7 @@
                     <div class="item-desc-col">
                       <span class="item-name-heading" style="color: var(--ink);">${escapeHtmlAttr(item.name)}</span>
                       <span class="item-rate-caption num-tabular">
-                        ${item.weight} ${item.unit} &times; ${formatRp(item.rate)}/${item.unit}
+                        ${item.weight} ${formatUnitLabel(item.unit)} &times; ${formatRp(item.rate)}/${formatUnitLabel(item.unit)}
                       </span>
                     </div>
                     <div class="item-price-trash-wrap">
@@ -523,7 +571,7 @@
                   <div class="item-desc-col">
                     <span class="item-name-heading">${escapeHtmlAttr(isSatuan && activeSrv.variants ? (activeSrv.variants.find(v => v.id === STATE.posForm.variantId) || activeSrv.variants[0]).name : activeSrv.name)}</span>
                     <span class="item-rate-caption num-tabular">
-                      <span id="receipt-item-weight" class="item-qty-readonly">${STATE.posForm.weightStr || weightVal}</span> ${activeSrv.unit} &times; <span id="receipt-rate-caption">${formatRp(appliedRate)}/${activeSrv.unit}</span>
+                      <span id="receipt-item-weight" class="item-qty-readonly">${STATE.posForm.weightStr || weightVal}</span> ${activeSrv.unitLabel} &times; <span id="receipt-rate-caption">${formatRp(appliedRate)}/${activeSrv.unitLabel}</span>
                     </span>
                   </div>
                   <div class="item-price-trash-wrap">
@@ -548,9 +596,9 @@
                     <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
                   </svg>
                 </div>
-                <div style="font-size: 0.88rem; font-weight: 700; color: var(--ink); margin-bottom: 4px;">Nota Masih Kosong</div>
-                <div style="font-size: 0.75rem; color: var(--ink-muted); line-height: 1.4; max-width: 220px;">
-                  Pilih layanan di sebelah kiri dan masukkan berat cucian, lalu kunci ke nota.
+                <div style="font-size: 0.88rem; font-weight: 600; color: var(--ink); margin-bottom: 4px;">Nota Masih Kosong</div>
+                <div style="font-size: 0.76rem; color: var(--ink-muted); line-height: 1.45; max-width: 240px;">
+                  Pilih layanan terlebih dahulu, masukkan berat atau jumlah cucian, lalu terapkan ke nota.
                 </div>
               </div>
             `)}
@@ -656,7 +704,7 @@
       <div class="pos-mobile-checkout-bar" id="pos-mobile-checkout-bar">
         <div class="pos-mobile-checkout-info">
           <span class="pos-mobile-checkout-total font-mono">${formatRp(totalTagihan)}</span>
-          <span class="pos-mobile-checkout-sub">${STATE.posForm.weightStr || weightVal} ${activeSrv.unit} • ${escapeHtmlAttr(activeSrv.name)}</span>
+          <span class="pos-mobile-checkout-sub">${STATE.posForm.weightStr || weightVal} ${activeSrv.unitLabel} • ${escapeHtmlAttr(activeSrv.name)}</span>
         </div>
         <button type="button" class="pos-mobile-checkout-btn" onclick="document.querySelector('.pos-right-column')?.scrollIntoView({ behavior: 'smooth', block: 'start' })">
           <span>Buka Nota &amp; Bayar</span>
@@ -666,6 +714,25 @@
     `;
 
     bindPosEvents();
+    setupMobileCheckoutBarVisibility();
+  }
+
+  let mobileBarObserver = null;
+  function setupMobileCheckoutBarVisibility() {
+    if (mobileBarObserver) {
+      mobileBarObserver.disconnect();
+      mobileBarObserver = null;
+    }
+    const bar = document.getElementById('pos-mobile-checkout-bar');
+    const notaCol = document.querySelector('.pos-right-column');
+    if (!bar || !notaCol || typeof IntersectionObserver === 'undefined') return;
+
+    mobileBarObserver = new IntersectionObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      bar.classList.toggle('is-hidden-by-nota', entry.isIntersecting);
+    }, { threshold: 0.12 });
+    mobileBarObserver.observe(notaCol);
   }
 
   // --- 5. EVENT BINDINGS & CLIENT FLOW ---
@@ -770,15 +837,16 @@
     if (custSearch && custDropdown) {
       custSearch.addEventListener('input', (e) => {
         const rawVal = e.target.value;
-        const query = rawVal.trim().toLowerCase();
+        const cleanTyped = rawVal.trim();
+        const query = cleanTyped.toLowerCase();
         STATE.posForm.customerNameInput = rawVal;
         STATE.posForm.selectedCustomer = null;
 
         const pill = document.getElementById('pos-cust-active-pill');
         const badge = document.getElementById('receipt-cust-badge');
         if (query.length > 0) {
-          if (pill) { pill.textContent = rawVal; pill.classList.remove('is-unselected'); }
-          if (badge) { badge.textContent = rawVal; badge.classList.remove('is-unselected'); }
+          if (pill) { pill.textContent = 'Belum Terdaftar'; pill.classList.add('is-unselected'); }
+          if (badge) { badge.textContent = 'Belum Terdaftar'; badge.classList.add('is-unselected'); }
         } else {
           if (pill) { pill.textContent = 'Belum Dipilih'; pill.classList.add('is-unselected'); }
           if (badge) { badge.textContent = 'Belum Dipilih'; badge.classList.add('is-unselected'); }
@@ -789,20 +857,23 @@
           return;
         }
 
-        const matches = STATE.customers.filter(c => 
+        const matches = STATE.customers.filter(c =>
           c.name.toLowerCase().includes(query) || c.phone.includes(query)
         );
 
         if (matches.length === 0) {
           custDropdown.innerHTML = `
-            <div class="dropdown-item-empty" style="padding: 10px; font-size: 0.8rem; color: var(--ink-muted);">
+            <div class="dropdown-item-empty" style="padding: 10px 12px; font-size: 0.8rem; color: var(--ink-muted);">
               Tidak ada pelanggan cocok.
-              <a href="javascript:void(0)" id="quick-create-cust" style="color: var(--primary); font-weight: 700; display: block; margin-top: 4px;">+ Tambah '${escapeHtmlAttr(query)}'</a>
+              <button type="button" id="quick-create-cust" style="width: 100%; margin-top: 6px; padding: 6px 10px; border-radius: 8px; border: 1px solid #BAE6FD; background: #F0F9FF; color: #0284C7; font-weight: 700; font-size: 0.78rem; cursor: pointer; text-align: left;">
+                + Daftarkan '${escapeHtmlAttr(cleanTyped)}' (Isi No. HP)
+              </button>
             </div>
           `;
           custDropdown.style.display = 'block';
           document.getElementById('quick-create-cust')?.addEventListener('click', () => {
-            openNewCustomerModal(query);
+            custDropdown.style.display = 'none';
+            openNewCustomerModal(cleanTyped);
           });
         } else {
           custDropdown.innerHTML = matches.map(c => `
@@ -830,10 +901,13 @@
       });
     }
 
-    // Trigger New Customer Modal
+    // Trigger New Customer Modal (bawa teks ketikan jika sudah ada)
     const btnAddCust = document.getElementById('btn-add-cust-trigger');
     if (btnAddCust) {
-      btnAddCust.addEventListener('click', () => openNewCustomerModal());
+      btnAddCust.addEventListener('click', () => {
+        const preset = !STATE.posForm.selectedCustomer ? (STATE.posForm.customerNameInput || '').trim() : '';
+        openNewCustomerModal(preset);
+      });
     }
 
     // Pay Timing (Bayar Sekarang vs Nanti)
@@ -992,19 +1066,19 @@
   // --- 6. NUMPAD & CALCULATOR ACTIONS ---
   function handleNumpad(key) {
     const activeSrv = getActiveService();
-    const isSatuan = activeSrv.category === 'Satuan';
+    const isDecimal = Boolean(activeSrv.isDecimal);
 
     if (key === 'backspace') {
       let str = String(STATE.posForm.weightStr || '');
       STATE.posForm.weightStr = str.slice(0, -1);
       if (!STATE.posForm.weightStr) STATE.posForm.weightStr = '0';
     } else if (key === ',' || key === '.') {
-      if (isSatuan) return;
+      if (!isDecimal) return;
       let str = String(STATE.posForm.weightStr || '0');
       if (!str.includes(',')) STATE.posForm.weightStr = str + ',';
     } else {
       let str = String(STATE.posForm.weightStr || '');
-      if (str === '0' || str === '1' && !STATE.posForm.dirtyWeight) {
+      if (str === '0' || (str === '1' && !STATE.posForm.dirtyWeight)) {
         STATE.posForm.weightStr = key;
       } else {
         STATE.posForm.weightStr += key;
@@ -1017,15 +1091,16 @@
 
   function addQuickWeight(amount) {
     const activeSrv = getActiveService();
-    const isSatuan = activeSrv.category === 'Satuan';
-    let cur = isSatuan 
-      ? parseInt(STATE.posForm.weightStr || '1', 10) 
-      : parseFloat(String(STATE.posForm.weightStr || '1').replace(',', '.'));
+    const isDecimal = Boolean(activeSrv.isDecimal);
+    let cur = !isDecimal
+      ? parseInt(STATE.posForm.weightStr || '0', 10)
+      : parseFloat(String(STATE.posForm.weightStr || '0').replace(',', '.'));
     if (isNaN(cur)) cur = 0;
-    cur += amount;
-    if (cur < (isSatuan ? 1 : 0.5)) cur = isSatuan ? 1 : 0.5;
+    cur = Math.round((cur + amount) * 100) / 100;
+    const minVal = isDecimal ? 0.5 : 1;
+    if (cur < minVal) cur = minVal;
 
-    STATE.posForm.weightStr = isSatuan ? String(Math.round(cur)) : String(cur).replace('.', ',');
+    STATE.posForm.weightStr = !isDecimal ? String(Math.round(cur)) : String(cur).replace('.', ',');
     STATE.posForm.dirtyWeight = true;
     renderPosWorkstation();
   }
@@ -1033,7 +1108,7 @@
   function applyCurrentServiceToNota() {
     const { activeSrv, isSatuan, weightVal, appliedRate, itemSubtotal } = getPosTotals();
     if (weightVal <= 0) {
-      showToast('Silakan masukkan berat cucian lebih dari 0 terlebih dahulu.', 'warning', 'Perhatian');
+      showToast('Silakan masukkan jumlah/berat cucian lebih dari 0 terlebih dahulu.', 'warning', 'Perhatian');
       const numpad = document.querySelector('.keypad-hairline-grid');
       if (numpad) {
         numpad.classList.add('is-invalid-shake');
@@ -1046,12 +1121,16 @@
       ? (activeSrv.variants.find(v => v.id === STATE.posForm.variantId) || activeSrv.variants[0])
       : null;
 
+    const itemUnit = variant ? variant.unit : activeSrv.unit;
+    const itemUnitLabel = formatUnitLabel(itemUnit);
+
     const newItem = {
       id: 'it_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
       serviceId: activeSrv.id,
       dbId: variant ? variant.id : activeSrv.id,
       name: variant ? variant.name : activeSrv.name,
-      unit: activeSrv.unit,
+      unit: itemUnit,
+      unitLabel: itemUnitLabel,
       weight: weightVal,
       rate: appliedRate,
       subtotal: itemSubtotal,
@@ -1076,7 +1155,7 @@
     STATE.posForm.notes = [];
     STATE.posForm.customNote = '';
 
-    showToast(`Layanan ${newItem.name} (${newItem.weight} ${newItem.unit}) dikunci ke nota.`, 'success', 'Item Ditambahkan');
+    showToast(`Layanan ${newItem.name} (${newItem.weight} ${itemUnitLabel}) dikunci ke nota.`, 'success', 'Item Ditambahkan');
     renderPosWorkstation();
     return true;
   }
@@ -1116,31 +1195,25 @@
 
   // --- 7. SUBMIT PESANAN VIA AJAX ---
   function submitPosOrder() {
-    // GERBANG 1: Validasi Pelanggan
-    const hasCustomer = !!(STATE.posForm.selectedCustomer || (STATE.posForm.customerNameInput && STATE.posForm.customerNameInput.trim()));
-    if (!hasCustomer) {
-      showToast('Silakan pilih atau ketik nama pelanggan terlebih dahulu!', 'warning', 'Data Pelanggan Kosong');
-      const custInput = document.getElementById('pos-cust-search');
-      if (custInput) {
-        custInput.focus();
-        custInput.classList.add('is-invalid-shake');
-        setTimeout(() => custInput.classList.remove('is-invalid-shake'), 600);
-      }
-      return;
-    }
-
+    // GERBANG 1: Validasi Pelanggan (Wajib terdaftar dengan No. HP valid)
     if (!STATE.posForm.selectedCustomer) {
-      const cName = STATE.posForm.customerNameInput.trim();
-      if (cName.length < 2 || !/^[a-zA-Z\s\.\'\-]+$/.test(cName)) {
-        showToast('Nama pelanggan baru tidak valid! Gunakan minimal 2 karakter huruf.', 'warning', 'Nama Pelanggan Tidak Valid');
+      const typedName = (STATE.posForm.customerNameInput || '').trim();
+      const dropdown = document.getElementById('pos-cust-dropdown');
+      if (dropdown) dropdown.style.display = 'none';
+
+      if (typedName.length > 0) {
+        showToast(`Pelanggan '${typedName}' belum terdaftar. Lengkapi nomor WhatsApp terlebih dahulu.`, 'warning', 'Pelanggan Belum Terdaftar');
+        openNewCustomerModal(typedName);
+      } else {
+        showToast('Silakan pilih pelanggan terdaftar atau klik + Baru terlebih dahulu!', 'warning', 'Data Pelanggan Kosong');
         const custInput = document.getElementById('pos-cust-search');
         if (custInput) {
           custInput.focus();
           custInput.classList.add('is-invalid-shake');
           setTimeout(() => custInput.classList.remove('is-invalid-shake'), 600);
         }
-        return;
       }
+      return;
     }
 
     const { activeSrv, weightVal, totalTagihan } = getPosTotals();
@@ -1313,13 +1386,13 @@
                 ${(order.items && order.items.length > 0) ? order.items.map(it => `
                   <div style="margin-bottom: 5px;">
                     <strong>${escapeHtmlAttr(it.name)}</strong><br>
-                    ${it.weight} ${it.unit} &times; ${formatRp(it.rate)} = ${formatRp(it.subtotal)}
+                    ${it.weight} ${formatUnitLabel(it.unit)} &times; ${formatRp(it.rate)} = ${formatRp(it.subtotal)}
                     ${it.notes && it.notes.length ? `<br><small style="color:#64748B;">Catatan: ${escapeHtmlAttr(it.notes.join(', '))}</small>` : ''}
                     ${it.customNote ? `<br><small style="color:#64748B;">Khusus: ${escapeHtmlAttr(it.customNote)}</small>` : ''}
                   </div>
                 `).join('') : `
                   ${order.serviceName}<br>
-                  ${order.weight} ${order.unit} x ${formatRp(order.rate)} = ${formatRp(order.subtotal)}<br>
+                  ${order.weight} ${formatUnitLabel(order.unit)} x ${formatRp(order.rate)} = ${formatRp(order.subtotal)}<br>
                   ${order.notes && order.notes.length ? `Catatan  : ${order.notes.join(', ')}<br>` : ''}
                 `}
                 Estimasi : ${formatDateTime(order.deadlineAt)}
@@ -1364,22 +1437,29 @@
     const sandbox = document.getElementById('modal-sandbox');
     if (!sandbox) return;
 
+    const cleanPreset = String(presetName || '').trim();
     sandbox.innerHTML = `
       <div class="dialog-backdrop" id="cust-modal-backdrop">
         <div class="dialog-panel" style="max-width: 440px;" onclick="event.stopPropagation()">
           <div class="dialog-head">
-            <span class="dialog-title">Pelanggan Baru</span>
+            <span class="dialog-title">Daftarkan Pelanggan Baru</span>
             <button type="button" class="btn btn-ghost" style="padding: 2px 6px;" id="btn-close-cust-x">Esc</button>
           </div>
           <form id="form-new-cust-quick">
             <div class="dialog-body" style="padding: 18px 22px; display: flex; flex-direction: column; gap: 14px;">
+              ${cleanPreset ? `
+                <div style="background: #F0F9FF; border: 1px solid #BAE6FD; color: #0369A1; border-radius: 10px; padding: 9px 11px; font-size: 0.76rem; font-weight: 600;">
+                  Nama <strong>${escapeHtmlAttr(cleanPreset)}</strong> belum terdaftar. Masukkan nomor WhatsApp / HP agar bisa melanjutkan pesanan.
+                </div>
+              ` : ''}
               <div>
                 <label style="display: block; font-size: 0.78rem; font-weight: 700; color: var(--ink); margin-bottom: 5px;">Nama Lengkap:</label>
-                <input type="text" id="new-cust-name" class="form-control" required placeholder="Contoh: Ibu Rina Kartika" value="${escapeHtmlAttr(presetName)}">
+                <input type="text" id="new-cust-name" class="form-control" required minlength="2" maxlength="100" pattern="^[a-zA-Z\\s\\.\\'\\-]+$" placeholder="Contoh: Ibu Rina Kartika" value="${escapeHtmlAttr(cleanPreset)}">
               </div>
               <div>
                 <label style="display: block; font-size: 0.78rem; font-weight: 700; color: var(--ink); margin-bottom: 5px;">Nomor WhatsApp / HP:</label>
-                <input type="tel" id="new-cust-phone" class="form-control" required placeholder="Contoh: 081298765432">
+                <input type="tel" id="new-cust-phone" class="form-control" required inputmode="tel" placeholder="Contoh: 081298765432" oninput="this.value=this.value.replace(/[^0-9+]/g,'')" pattern="^(\\+62|62|08)[0-9]{8,13}$" title="Nomor HP Indonesia valid: diawali 08, 62, atau +62 (10-15 digit)">
+                <div style="font-size: 0.7rem; color: var(--ink-muted); margin-top: 4px;">Wajib diisi untuk notifikasi WhatsApp saat cucian selesai (contoh: 08123456789).</div>
               </div>
             </div>
             <div class="dialog-foot">
@@ -1395,11 +1475,26 @@
     document.getElementById('btn-close-cust-x')?.addEventListener('click', closeModal);
     document.getElementById('btn-cancel-cust')?.addEventListener('click', closeModal);
 
+    // Fokus otomatis ke No. HP jika nama sudah terisi, atau ke Nama jika masih kosong
+    setTimeout(() => {
+      const targetFocus = cleanPreset ? document.getElementById('new-cust-phone') : document.getElementById('new-cust-name');
+      if (targetFocus) targetFocus.focus();
+    }, 40);
+
     document.getElementById('form-new-cust-quick')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const name = document.getElementById('new-cust-name').value.trim();
       const phone = document.getElementById('new-cust-phone').value.trim();
-      if (!name) return;
+      if (name.length < 2 || !/^[a-zA-Z\s\.\'\-]+$/.test(name)) {
+        showToast('Nama pelanggan minimal 2 huruf (hanya huruf, spasi, titik, atau strip).', 'warning', 'Nama Tidak Valid');
+        document.getElementById('new-cust-name')?.focus();
+        return;
+      }
+      if (!/^(\+62|62|08)[0-9]{8,13}$/.test(phone)) {
+        showToast('Nomor WhatsApp / HP tidak valid. Gunakan format Indonesia (contoh: 08123456789).', 'warning', 'Nomor HP Tidak Valid');
+        document.getElementById('new-cust-phone')?.focus();
+        return;
+      }
 
       const submitBtn = e.target.querySelector('button[type="submit"]');
       const url = (window.POS_DATA && window.POS_DATA.customerStoreUrl) || 'index.php?page=pos&action=pelangganBaru';
@@ -1429,7 +1524,7 @@
         const newCust = {
           id: c.id_pelanggan,
           name: c.nama_pelanggan || name,
-          phone: c.no_telepon || phone || '-'
+          phone: c.no_telepon || phone
         };
         STATE.customers.unshift(newCust);
         STATE.posForm.selectedCustomer = newCust;
@@ -1437,7 +1532,7 @@
 
         closeModal();
         renderPosWorkstation();
-        showToast(`Pelanggan baru '${newCust.name}' berhasil disimpan.`, 'success', 'Pelanggan Terdaftar');
+        showToast(`Pelanggan baru '${newCust.name}' (${newCust.phone}) berhasil disimpan & dipilih.`, 'success', 'Pelanggan Terdaftar');
       })
       .catch(err => {
         showToast(err.message || 'Gagal menyimpan pelanggan baru.', 'error', 'Gagal Simpan');
@@ -1521,6 +1616,25 @@
 
   // Init on DOM ready or immediately if already loaded
   function initPosWithDemoCheck() {
+    // Pre-fill otomatis pelanggan jika dibuka dari tombol '+ Buat Order' di Data Pelanggan (?cust=PEL-XXX)
+    const urlParams = new URLSearchParams(window.location.search);
+    const preselectId = String((window.POS_DATA && window.POS_DATA.preselectedCustomerId) || urlParams.get('cust') || '').trim();
+    let preselectedMatch = null;
+    if (preselectId) {
+      preselectedMatch = STATE.customers.find(c => c.id === preselectId) || null;
+      if (preselectedMatch) {
+        STATE.posForm.selectedCustomer = preselectedMatch;
+        STATE.posForm.customerNameInput = preselectedMatch.name;
+      }
+      // Bersihkan parameter &cust=... dari URL agar refresh setelah checkout tidak mengunci ulang pelanggan lama
+      if (urlParams.has('cust') && window.history && typeof window.history.replaceState === 'function') {
+        urlParams.delete('cust');
+        const cleanQuery = urlParams.toString();
+        const newUrl = window.location.pathname + (cleanQuery ? '?' + cleanQuery : '');
+        window.history.replaceState({}, '', newUrl);
+      }
+    }
+
     if (window.location.search.includes('demo_multicart=1')) {
       STATE.cartItems = [
         {
@@ -1555,7 +1669,23 @@
       STATE.posForm.cashReceived = 47750;
     }
     renderPosWorkstation();
+
+    if (preselectedMatch) {
+      if (!preselectedMatch.phone || preselectedMatch.phone === '-') {
+        showToast(`Pelanggan '${preselectedMatch.name}' dipilih, namun nomor HP masih kosong. Lengkapi di Data Pelanggan.`, 'warning', 'Nomor HP Kosong');
+      } else {
+        showToast(`Pelanggan '${preselectedMatch.name}' (${preselectedMatch.phone}) otomatis dipilih untuk pesanan baru.`, 'info', 'Pelanggan Terpilih');
+      }
+    }
   }
+
+  window.POS_APP_UNLOCK_CUST = function () {
+    STATE.posForm.selectedCustomer = null;
+    STATE.posForm.customerNameInput = '';
+    renderPosWorkstation();
+    const inp = document.getElementById('pos-cust-search');
+    if (inp) inp.focus();
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initPosWithDemoCheck);

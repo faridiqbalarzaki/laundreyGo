@@ -1,12 +1,12 @@
 <section id="login-screen" class="login-backdrop" aria-label="Halaman Masuk LaundryGo">
     <div class="login-split-card">
-      <!-- KIRI: Panggung Animasi Laundry (2-Scene Morphing) -->
-      <div class="login-stage" aria-hidden="true">
-        <div class="login-stage-grid-bg"></div>
+      <!-- KIRI: Panggung Laptop Khas LaundryGo + Strip Keterangan Operasional -->
+      <div class="login-stage">
+        <div class="login-stage-grid-bg" aria-hidden="true"></div>
 
-        <!-- SCENE 1: Masuk Akun Staf (Laptop Kasir + Dua Kartu Minimal LaundryGo) -->
+        <!-- SCENE 1: Masuk Akun Staf (Laptop Kasir + 2 Kartu Mikro + 3 Keterangan Alur) -->
         <div id="login-scene-signin" class="login-scene is-active">
-          <div class="stage-composition">
+          <div class="stage-composition" aria-hidden="true">
             <!-- Kartu Melayang Kiri-Atas: Nota Lunas -->
             <div class="float-widget float-card-lunas">
               <div class="float-card-lunas-head">
@@ -15,7 +15,7 @@
                 </span>
                 <span class="float-card-lunas-title">Nota Lunas</span>
               </div>
-              <div class="float-card-lunas-sub num-tabular">LG-261114-001<br>Tunai  •  Rp 28.000</div>
+              <div class="float-card-lunas-sub num-tabular">LG-261114-001<br>Tunai &bull; Rp 28.000</div>
               <span class="float-card-lunas-pill">Siap Diambil</span>
             </div>
 
@@ -26,7 +26,7 @@
                 <div class="laptop-screen">
                   <div class="laptop-screen-top">
                     <span class="mini-brand">
-                      <span class="mini-brand-dot"><img src="<?= \App\Core\Helper::asset('img/logo_icon_drop.png') ?>" alt="LG"></span>
+                      <span class="mini-brand-dot"><img src="<?= \App\Core\Helper::asset('img/logo_icon_drop.png') ?>" alt="LaundryGo"></span>
                       <span>LaundryGo Kasir</span>
                     </span>
                     <span class="mini-screen-pill">Adi Laundry</span>
@@ -40,15 +40,15 @@
                     </div>
                     <div class="mini-rows-col">
                       <div class="mini-order-row">
-                        <span class="num-tabular">LG-261114-001  •  Amanda</span>
+                        <span class="num-tabular">LG-261114-001 &bull; Amanda</span>
                         <span class="mini-status-chip">Selesai</span>
                       </div>
                       <div class="mini-order-row">
-                        <span class="num-tabular">LG-261115-001  •  Citra</span>
+                        <span class="num-tabular">LG-261115-001 &bull; Citra</span>
                         <span class="mini-status-chip">Lunas</span>
                       </div>
                       <div class="mini-order-row">
-                        <span class="num-tabular">LG-261115-002  •  Rizky</span>
+                        <span class="num-tabular">LG-261115-002 &bull; Rizky</span>
                         <span class="mini-status-chip is-wash">Rak A-01</span>
                       </div>
                       <div class="mini-order-row">
@@ -65,60 +65,88 @@
             <!-- Kartu Melayang Bawah-Kanan: Info Rak & Customer -->
             <div class="float-widget float-card-rak">
               <div style="display: flex; align-items: center; gap: 8px;">
-                <span style="width: 26px; height: 26px; border-radius: 8px; background: var(--primary-light); color: var(--primary-hover); display: inline-flex; align-items: center; justify-content: center;">
+                <span style="width: 26px; height: 26px; border-radius: 8px; background: var(--primary-light); color: #0369A1; display: inline-flex; align-items: center; justify-content: center;">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                 </span>
                 <div style="text-align: left;">
-                  <div style="font-size: 0.72rem; font-weight: 700; color: var(--ink);">Rak A-01  •  Siap</div>
-                  <div style="font-size: 0.64rem; color: var(--ink-muted);">Amanda Putri  •  Hari ini</div>
+                  <div style="font-size: 0.72rem; font-weight: 600; color: #0F172A;">Rak A-01 &bull; Siap</div>
+                  <div style="font-size: 0.64rem; color: #475569;">Amanda Putri &bull; Hari ini</div>
                 </div>
               </div>
-              <div style="padding-left: 10px; border-left: 1px solid var(--line); text-align: right;">
-                <div style="font-size: 0.62rem; color: var(--ink-muted);">Status</div>
-                <div style="font-size: 0.7rem; font-weight: 700; color: var(--success, #16a34a);">Lunas</div>
+              <div style="padding-left: 10px; border-left: 1px solid #E2E8F0; text-align: right;">
+                <div style="font-size: 0.62rem; color: #475569;">Status</div>
+                <div style="font-size: 0.7rem; font-weight: 600; color: #166534;">Lunas</div>
               </div>
             </div>
           </div>
 
-          <div style="text-align: center; margin-top: 0.35rem;">
+          <div class="login-stage-caption">
             <h2 class="monitor-caption-title">Cucian rapi, catatan rapi.</h2>
-            <p class="monitor-caption-sub" style="margin: 0.45rem auto 0;">
-              Satu tempat untuk pesanan, antrean cuci, pembayaran, dan laporan omset Adi Laundry.
+            <p class="monitor-caption-sub">
+              Satu tempat untuk pesanan kasir, antrean produksi, rak ambil, dan laporan omset Adi Laundry.
             </p>
+            <div class="login-feature-strip">
+              <div class="login-feature-pill">
+                <span class="login-feature-pill-icon" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h6"/></svg>
+                </span>
+                <div>
+                  <div class="login-feature-pill-title">Kasir POS &amp; Nota</div>
+                  <div class="login-feature-pill-desc">Kiloan, satuan &amp; m²</div>
+                </div>
+              </div>
+              <div class="login-feature-pill">
+                <span class="login-feature-pill-icon" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="18" height="20" rx="2"/><circle cx="12" cy="13" r="4.5"/><line x1="7" y1="6" x2="9" y2="6"/></svg>
+                </span>
+                <div>
+                  <div class="login-feature-pill-title">Lantai Produksi</div>
+                  <div class="login-feature-pill-desc">Alur cuci &amp; setrika</div>
+                </div>
+              </div>
+              <div class="login-feature-pill">
+                <span class="login-feature-pill-icon" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                </span>
+                <div>
+                  <div class="login-feature-pill-title">Rak &amp; Kabari WA</div>
+                  <div class="login-feature-pill-desc">Notifikasi siap ambil</div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- SCENE 2: Lacak Status Nota Publik -->
+        <!-- SCENE 2: Lacak Status Nota Publik (Monitor + Keterangan Panduan) -->
         <div id="login-scene-demo" class="login-scene is-hidden">
           <div class="monitor-stage-wrap">
-            <div class="monitor-composition">
-              <!-- Monitor Pelacakan Status -->
+            <div class="monitor-composition" aria-hidden="true">
               <div>
                 <div class="monitor-frame">
-                  <div class="laptop-screen" style="min-height: 186px; border-radius: 6px;">
+                  <div class="laptop-screen" style="min-height: 182px; border-radius: 6px;">
                     <div class="laptop-screen-top">
                       <span class="mini-brand">
-                        <span class="mini-brand-dot"><img src="<?= \App\Core\Helper::asset('img/logo_icon_drop.png') ?>" alt="LG"></span>
-                        <span>Lacak Nota  •  Adi Laundry</span>
+                        <span class="mini-brand-dot"><img src="<?= \App\Core\Helper::asset('img/logo_icon_drop.png') ?>" alt="LaundryGo"></span>
+                        <span>Lacak Nota &bull; Adi Laundry</span>
                       </span>
                       <span class="mini-screen-pill">Real-Time</span>
                     </div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-                      <div style="background: var(--primary-subtle); border: 1px solid var(--primary-border); border-radius: 8px; padding: 7px; text-align: left;">
-                        <div style="font-size: 7px; color: var(--ink-muted); font-weight: 600;">Siap diambil</div>
-                        <div style="font-size: 11px; font-weight: 800; color: var(--ink);" class="num-tabular">11 Pesanan</div>
-                        <div style="font-size: 6.5px; color: var(--success, #16a34a); font-weight: 700;">Tersimpan rapi di rak</div>
+                      <div style="background: #F0F9FF; border: 1px solid #BAE6FD; border-radius: 8px; padding: 7px; text-align: left;">
+                        <div style="font-size: 7.5px; color: #475569; font-weight: 600;">Siap diambil</div>
+                        <div style="font-size: 11px; font-weight: 700; color: #0F172A;" class="num-tabular">11 Pesanan</div>
+                        <div style="font-size: 7px; color: #166534; font-weight: 600;">Tersimpan rapi di rak</div>
                       </div>
-                      <div style="background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 7px; text-align: left;">
-                        <div style="font-size: 7px; color: var(--ink-muted); font-weight: 600;">Sedang diproses</div>
-                        <div style="font-size: 11px; font-weight: 800; color: var(--ink);" class="num-tabular">4 Antrean</div>
-                        <div style="font-size: 6.5px; color: var(--primary-hover); font-weight: 700;">Diterima &amp; dicuci</div>
+                      <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 7px; text-align: left;">
+                        <div style="font-size: 7.5px; color: #475569; font-weight: 600;">Sedang diproses</div>
+                        <div style="font-size: 11px; font-weight: 700; color: #0F172A;" class="num-tabular">4 Antrean</div>
+                        <div style="font-size: 7px; color: #0369A1; font-weight: 600;">Diterima &amp; dicuci</div>
                       </div>
                     </div>
-                    <div class="mini-rows-col" style="margin-top:6px;">
-                      <div class="mini-order-row"><span class="num-tabular">LG-261114-001  •  Amanda</span><span class="mini-status-chip">Siap Diambil</span></div>
-                      <div class="mini-order-row"><span class="num-tabular">LG-261114-002  •  Dimas</span><span class="mini-status-chip is-wash">Dicuci</span></div>
-                      <div class="mini-order-row"><span class="num-tabular">LG-261115-001  •  Citra</span><span class="mini-status-chip is-wash">Disetrika</span></div>
+                    <div class="mini-rows-col" style="margin-top: 6px;">
+                      <div class="mini-order-row"><span class="num-tabular">LG-261114-001 &bull; Amanda</span><span class="mini-status-chip">Siap Diambil</span></div>
+                      <div class="mini-order-row"><span class="num-tabular">LG-261114-002 &bull; Dimas</span><span class="mini-status-chip is-wash">Dicuci</span></div>
+                      <div class="mini-order-row"><span class="num-tabular">LG-261115-001 &bull; Citra</span><span class="mini-status-chip is-wash">Disetrika</span></div>
                     </div>
                   </div>
                 </div>
@@ -127,11 +155,31 @@
               </div>
             </div>
 
-            <div>
+            <div class="login-stage-caption">
               <h2 class="monitor-caption-title">Lacak Status Nota</h2>
-              <p class="monitor-caption-sub" style="margin: 0.45rem auto 0;">
-                Pantau progres cucian dari diterima hingga siap diambil di rak Adi Laundry.
+              <p class="monitor-caption-sub">
+                Pantau progres cucian dari diterima hingga siap diambil di rak Adi Laundry tanpa perlu login.
               </p>
+              <div class="login-feature-strip is-two-col">
+                <div class="login-feature-pill">
+                  <span class="login-feature-pill-icon" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  </span>
+                  <div>
+                    <div class="login-feature-pill-title">9 Digit Angka Nota</div>
+                    <div class="login-feature-pill-desc">Format otomatis LG-YYMMDD-XXX</div>
+                  </div>
+                </div>
+                <div class="login-feature-pill">
+                  <span class="login-feature-pill-icon" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  </span>
+                  <div>
+                    <div class="login-feature-pill-title">Rincian per Layanan</div>
+                    <div class="login-feature-pill-desc">Progres tahap &amp; lokasi rak</div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -324,10 +372,10 @@ function submitTrackSearch() {
 
     if (!rawCode) {
         if (typeof showToast === 'function') {
-            showToast('Ketik nomor nota fisik Anda terlebih dahulu!', 'warning', 'Nomor Nota Kosong');
+            showToast('Ketik nomor nota fisik Anda terlebih dahulu.', 'warning', 'Nomor Nota Kosong');
         }
         if (hint) {
-            hint.innerHTML = `<span style="color: #ef4444; font-weight: 600;">⚠️ Kolom nomor nota wajib diisi. Contoh: <strong>261114001</strong></span>`;
+            hint.innerHTML = `<span style="color: #B91C1C; font-weight: 600;">Kolom nomor nota wajib diisi. Contoh: <strong>261114001</strong></span>`;
         }
         if (wrap) wrap.classList.add('is-invalid');
         inputEl.focus();
@@ -341,10 +389,10 @@ function submitTrackSearch() {
         fullCode = rawCode;
     } else {
         if (typeof showToast === 'function') {
-            showToast(`Format angka nota "${rawCode}" belum lengkap! Contoh: 261114001`, 'error', 'Format Tidak Sesuai');
+            showToast(`Format angka nota "${rawCode}" belum lengkap. Contoh: 261114001`, 'error', 'Format Tidak Sesuai');
         }
         if (hint) {
-            hint.innerHTML = `<span style="color: #ef4444; font-weight: 600;">⚠️ Masukkan 9 digit angka nota (contoh: <strong>261114001</strong>)</span>`;
+            hint.innerHTML = `<span style="color: #B91C1C; font-weight: 600;">Masukkan 9 digit angka nota (contoh: <strong>261114001</strong>).</span>`;
         }
         if (wrap) wrap.classList.add('is-invalid');
         inputEl.focus();

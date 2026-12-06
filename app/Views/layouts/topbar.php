@@ -29,7 +29,10 @@ $notifCount = count($storeNotifications);
             <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
         <div class="workspace-title-text">
-            <h1 class="workspace-page-title" id="topbar-page-title"><?= htmlspecialchars($title ?? 'Dashboard') ?></h1>
+            <?php
+            $cleanTopbarTitle = preg_replace('/\s*[-–—]\s*LaundryGo(\s+Aqua)?$/iu', '', (string)($title ?? 'Dashboard'));
+            ?>
+            <h1 class="workspace-page-title" id="topbar-page-title"><?= htmlspecialchars($cleanTopbarTitle) ?></h1>
             <p class="workspace-page-sub" id="topbar-page-sub"><?= htmlspecialchars($currentSub) ?></p>
         </div>
     </div>
@@ -50,12 +53,12 @@ $notifCount = count($storeNotifications);
                         <strong style="font-size: 0.88rem; color: #0F172A; font-weight: 700;">Notifikasi Gerai</strong>
                         <span id="notif-popover-count" style="font-size: 0.7rem; font-weight: 700; background: #F0F9FF; color: #0284C7; border: 1px solid #BAE6FD; padding: 1px 7px; border-radius: 999px;"><?= $notifCount ?> baru</span>
                     </div>
-                    <button type="button" onclick="tandaiSemuaNotifDibaca()" style="font-size: 0.72rem; font-weight: 600; padding: 3px 8px; border: 1px solid #E2E8F0; border-radius: 6px; background: #F8FAFC; color: #64748B; cursor: pointer; transition: all 0.15s ease;">Tandai Dibaca</button>
+                    <button type="button" onclick="tandaiSemuaNotifDibaca()" style="font-size: 0.72rem; font-weight: 600; padding: 3px 8px; border: 1px solid #E2E8F0; border-radius: 6px; background: #F8FAFC; color: #475569; cursor: pointer; transition: background-color 150ms ease, color 150ms ease;">Tandai Dibaca</button>
                 </div>
                 <!-- Item list -->
                 <div id="notif-popover-items" style="display: flex; flex-direction: column; gap: 8px;">
                     <?php if (empty($storeNotifications)): ?>
-                        <div style="text-align: center; padding: 22px 12px; color: #94A3B8; font-size: 0.78rem;">
+                        <div style="text-align: center; padding: 22px 12px; color: #475569; font-size: 0.78rem;">
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="margin: 0 auto 6px; display: block; opacity: 0.6;"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
                             Semua pesanan tertangani.<br>Belum ada notifikasi baru.
                         </div>
@@ -70,16 +73,16 @@ $notifCount = count($storeNotifications);
                             $isLunas = (strtolower($notif['status_pembayaran']) === 'lunas');
                             $rak = $notif['lokasi_rak'] ?: '-';
                         ?>
-                            <div class="notif-item-card" style="display: flex; justify-content: space-between; align-items: center; padding: 9px 11px; border-radius: 11px; background: #F8FAFC; border: 1px solid #F1F5F9;">
+                            <div class="notif-item-card" style="display: flex; justify-content: space-between; align-items: center; padding: 9px 11px; border-radius: 10px; background: #F8FAFC; border: 1px solid #E2E8F0;">
                                 <div style="min-width: 0; flex: 1; padding-right: 8px;">
-                                    <div style="font-size: 0.8rem; font-weight: 700; color: #0F172A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                    <div style="font-size: 0.8rem; font-weight: 600; color: #0F172A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                                         <?= htmlspecialchars($nCust) ?> <?= $isSiap && $rak !== '-' ? '&bull; Rak ' . htmlspecialchars($rak) : '' ?>
                                     </div>
-                                    <div style="font-size: 0.72rem; color: #64748B; margin-top: 2px;">
+                                    <div style="font-size: 0.72rem; color: #475569; margin-top: 2px;">
                                         <?php if ($isKilat && !$isSiap): ?>
-                                            <span style="color: #D97706; font-weight: 600;">⚡ Prioritas Kilat</span> &bull; Status: <?= strtolower($notif['status_cucian']) ?>
+                                            <span style="color: #92400E; font-weight: 600; display: inline-flex; align-items: center; gap: 3px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Prioritas Kilat</span> &bull; Status: <?= strtolower($notif['status_cucian']) ?>
                                         <?php elseif ($isSiap): ?>
-                                            <span style="color: #059669; font-weight: 600;">✓ Siap diambil</span> (<?= $isLunas ? 'Lunas' : 'Belum Lunas' ?>) &bull; <?= htmlspecialchars($nId) ?>
+                                            <span style="color: #047857; font-weight: 600;">Siap diambil</span> (<?= $isLunas ? 'Lunas' : 'Belum Lunas' ?>) &bull; <?= htmlspecialchars($nId) ?>
                                         <?php else: ?>
                                             <?= htmlspecialchars($nId) ?> &bull; Status: <?= strtolower($notif['status_cucian']) ?>
                                         <?php endif; ?>
@@ -89,7 +92,7 @@ $notifCount = count($storeNotifications);
                                     <?php if ($isSiap && !empty($nTelp)): ?>
                                         <a href="https://wa.me/<?= $nTelp ?>?text=<?= urlencode("Halo {$nCust}, cucian Anda dengan nomor nota {$nId} sudah selesai dan siap diambil di LaundryGo (Rak {$rak}). Terima kasih!") ?>" target="_blank" class="btn-kabari-wa" onclick="kirimKabarWa('<?= htmlspecialchars($nCust) ?>', '<?= htmlspecialchars($nId) ?>', this)" style="font-size: 0.74rem; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: #FFFFFF; border: 1px solid #CBD5E1; color: #0F172A; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">Kabari WA</a>
                                     <?php else: ?>
-                                        <a href="<?= \App\Core\Helper::url('pesanan', ['keyword' => $nId]) ?>" style="font-size: 0.74rem; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: #FFFFFF; border: 1px solid #CBD5E1; color: #0F172A; text-decoration: none; white-space: nowrap; transition: all 0.15s ease;">Lihat</a>
+                                        <a href="<?= \App\Core\Helper::url('pesanan', ['keyword' => $nId]) ?>" style="font-size: 0.74rem; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: #FFFFFF; border: 1px solid #CBD5E1; color: #0F172A; text-decoration: none; white-space: nowrap; transition: background-color 150ms ease, border-color 150ms ease;">Lihat</a>
                                     <?php endif; ?>
                                 </div>
                             </div>
@@ -99,7 +102,11 @@ $notifCount = count($storeNotifications);
                 <!-- Footer -->
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 8px; border-top: 1px solid #F1F5F9; font-size: 0.72rem;">
                     <span style="color: #64748B;">Klik Kabari untuk konfirmasi WA</span>
-                    <a href="<?= \App\Core\Helper::url('pesanan', ['action' => 'selesai']) ?>" style="color: #0284C7; font-weight: 700; text-decoration: none;">Lihat Cucian Selesai &rarr;</a>
+                    <?php if (\App\Core\Auth::isAdmin()): ?>
+                        <a href="<?= \App\Core\Helper::url('pesanan') ?>" style="color: #0284C7; font-weight: 700; text-decoration: none;">Lihat Daftar Pesanan &rarr;</a>
+                    <?php else: ?>
+                        <a href="<?= \App\Core\Helper::url('pesanan', ['action' => 'selesai']) ?>" style="color: #0284C7; font-weight: 700; text-decoration: none;">Lihat Cucian Selesai &rarr;</a>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -136,13 +143,27 @@ function closeKasirNotifPopover() {
 function kirimKabarWa(nama, noNota, btn) {
     if (btn.classList.contains('is-sent')) return;
     btn.classList.add('is-sent');
-    btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:3px;"><polyline points="20 6 9 17 4 12"/></svg>Terkirim`;
-    
+    btn.style.pointerEvents = 'none';
+    btn.style.background = '#F0FDF4';
+    btn.style.borderColor = '#BBF7D0';
+    btn.style.color = '#15803D';
+    btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:3px;"><polyline points="20 6 9 17 4 12"/></svg>Dikabari`;
+
+    fetch('<?= \App\Core\Helper::url('pesanan', ['action' => 'catatNotifWa']) ?>', {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({ id_pesanan: noNota })
+    }).catch(() => {});
+
     // Decrement badge
     const badge = document.getElementById('notif-bell-badge');
     const countBadge = document.getElementById('notif-popover-count');
     if (badge) {
-        let current = parseInt(badge.innerText || '3', 10);
+        let current = parseInt(badge.innerText || '1', 10);
         if (current > 1) {
             badge.innerText = current - 1;
             badge.classList.add('badge-pulse');
@@ -153,9 +174,9 @@ function kirimKabarWa(nama, noNota, btn) {
             if (countBadge) countBadge.innerText = '0 baru';
         }
     }
-    
+
     if (typeof window.showToast === 'function') {
-        window.showToast(`Pesan WhatsApp telah diteruskan ke ${nama} (${noNota}) untuk pengambilan cucian.`, 'success', 'WhatsApp Terkirim');
+        window.showToast(`Pesan WhatsApp ke ${nama} (${noNota}) dicatat. Akan diingatkan kembali setelah 24 jam jika belum diambil.`, 'success', 'WhatsApp Terkirim');
     }
 }
 

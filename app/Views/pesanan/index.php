@@ -45,8 +45,11 @@ foreach ($ordersList as $row) {
         'subtotal' => (float)($row['total_harga'] ?? 0),
         'weight' => (float)($row['total_berat'] ?? $row['berat'] ?? 1),
         'unit' => $row['satuan'] ?? 'kg',
+        'weightSummary' => $row['ringkasan_muatan'] ?? '',
+        'items' => json_decode($row['items_json'] ?? '[]', true) ?: [],
         'isKilat' => $isKilat,
-        'rak' => $row['lokasi_rak'] ?? 'A1'
+        'rak' => $row['lokasi_rak'] ?? '',
+        'lokasi_rak' => $row['lokasi_rak'] ?? ''
     ];
 }
 ?>
@@ -75,25 +78,26 @@ foreach ($ordersList as $row) {
                 oninput="window.ORDERS_APP && window.ORDERS_APP.handleSearch(this.value)">
         </div>
         <div id="orders-filter-strip" class="orders-filter-strip">
-            <!-- Diisi otomatis oleh orders.js: ⊙ Status, 🏷 Layanan & Tag, 📅 Tanggal, 💳 Bayar & Tagihan -->
+            <!-- Diisi otomatis oleh orders.js: Status, Layanan & Tag, Tanggal, Bayar & Tagihan -->
         </div>
         <span id="orders-reset-slot" class="orders-reset-slot"></span>
+        <span id="orders-selection-slot" class="orders-selection-slot"></span>
         <div class="toolbar-end">
-            <button type="button" class="btn btn-secondary orders-export-btn" onclick="window.ORDERS_APP && window.ORDERS_APP.exportCsv()" style="height: 32px; font-size: 0.76rem; padding: 0 14px; border-radius: var(--radius-pill); display: inline-flex; align-items: center; gap: 6px;">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                <span>Ekspor</span>
+            <button type="button" id="orders-export-btn" class="toolbar-export-btn orders-export-btn" onclick="window.ORDERS_APP && window.ORDERS_APP.exportCsv()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span id="orders-export-label">Ekspor Excel</span>
             </button>
         </div>
     </div>
 
-    <!-- Tabel Data Pesanan 100vh Penuh (Sticky Header + Footer Pagination di dalam card) -->
+    <!-- Tabel Data Pesanan Responsif & Seragam Admin vs Kasir -->
     <div class="modern-table-card orders-table-card">
         <div class="orders-table-scroll">
             <table class="modern-table">
                 <thead>
                     <tr>
-                        <th class="col-check"><input type="checkbox" id="orders-select-all" class="row-check" aria-label="Pilih semua di halaman ini" onchange="window.ORDERS_APP && window.ORDERS_APP.toggleSelectAll(this.checked)"></th>
-                        <th>Nomor Nota</th>
+                        <th class="col-check"><input type="checkbox" id="orders-select-all" class="row-check" aria-label="Pilih semua pesanan di seluruh halaman" title="Pilih / batal pilih semua pesanan di seluruh halaman" onchange="window.ORDERS_APP && window.ORDERS_APP.toggleSelectAll(this.checked)"></th>
+                        <th><label for="orders-select-all" class="orders-select-all-label" title="Klik untuk pilih / batal pilih semua pesanan di seluruh halaman">Nomor Nota</label></th>
                         <th>Tanggal</th>
                         <th>Pelanggan</th>
                         <th>Layanan &amp; Spesifikasi</th>
@@ -110,9 +114,9 @@ foreach ($ordersList as $row) {
         </div>
 
         <!-- Footer Pagination Dock (Kapsul Geser dengan Lensa Kaca Meluncur) -->
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-top: 1px solid var(--line); flex-wrap: wrap; gap: 10px;">
-            <span id="orders-total-count-label" style="font-size: 0.78rem; color: var(--ink-muted); font-weight: 600;">Total <?= count($clientOrders) ?> pesanan</span>
-            <div id="orders-pagination-dock" class="orders-pagination-dock" style="margin-left: auto;">
+        <div class="orders-table-footer-bar">
+            <span id="orders-total-count-label" class="orders-footer-meta">Total <?= count($clientOrders) ?> pesanan</span>
+            <div id="orders-pagination-dock" class="orders-pagination-dock">
                 <!-- Diisi otomatis oleh orders.js dengan komponen .wg-capsule -->
             </div>
         </div>
@@ -127,4 +131,5 @@ foreach ($ordersList as $row) {
         orders: <?= json_encode($clientOrders, JSON_UNESCAPED_UNICODE) ?>
     };
 </script>
-<script src="<?= \App\Core\Helper::asset('js/orders.js') ?>"></script>
+<script src="<?= \App\Core\Helper::asset('js/excel-export.js') ?>?v=<?= @filemtime(__DIR__ . '/../../../assets/js/excel-export.js') ?: '1' ?>"></script>
+<script src="<?= \App\Core\Helper::asset('js/orders.js') ?>?v=<?= @filemtime(__DIR__ . '/../../../assets/js/orders.js') ?: '1' ?>"></script>

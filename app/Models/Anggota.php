@@ -28,6 +28,19 @@ class Anggota {
         return Database::fetch($sql, ['username' => $username]);
     }
 
+    /**
+     * Cek keberadaan username pada seluruh akun (termasuk yang dinonaktifkan)
+     * untuk mencegah pelanggaran constraint UNIQUE saat tambah/edit pengguna.
+     */
+    public static function findByUsernameAny(string $username): ?array {
+        $sql = "SELECT a.*, r.nama_role 
+                FROM anggota a 
+                JOIN role r ON a.id_role = r.id_role 
+                WHERE LOWER(a.username) = LOWER(:username)
+                LIMIT 1";
+        return Database::fetch($sql, ['username' => trim($username)]);
+    }
+
     public static function authenticate(string $username, string $password): ?array {
         $user = self::findByUsername($username);
         if (!$user) {

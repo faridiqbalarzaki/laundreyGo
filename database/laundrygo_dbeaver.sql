@@ -1,9 +1,5 @@
 ﻿-- ============================================================
 -- LaundryGo Aqua - PostgreSQL Schema & Seed Data for DBeaver
--- Cara pakai di DBeaver:
--- 1. Buat database baru (misal: db_laundryGo)
--- 2. Klik kanan database tersebut -> SQL Editor -> New SQL Script
--- 3. Paste / buka file ini lalu jalankan (Execute SQL Script / Alt+X)
 -- ============================================================
 
 --
@@ -52,7 +48,8 @@ CREATE TABLE public.detail_pesanan (
     jumlah numeric(10,2) NOT NULL,
     harga_satuan numeric(12,2) NOT NULL,
     id_pesanan character varying(20) NOT NULL,
-    id_layanan character varying(10) NOT NULL
+    id_layanan character varying(10) NOT NULL,
+    status_item character varying(30) DEFAULT 'Antrean'::character varying
 );
 
 
@@ -213,17 +210,32 @@ INSERT INTO public.anggota VALUES ('USR-003', 'petugas', '$2y$10$HKrwZcDARsw2JJw
 -- Data for Name: detail_pesanan; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.detail_pesanan VALUES ('DET-001', 4.00, 7000.00, 'LG-261114-001', 'LAY-01');
-INSERT INTO public.detail_pesanan VALUES ('DET-002', 5.00, 7000.00, 'LG-261114-002', 'LAY-01');
-INSERT INTO public.detail_pesanan VALUES ('DET-003', 3.00, 12000.00, 'LG-261115-001', 'LAY-06');
-INSERT INTO public.detail_pesanan VALUES ('DET-004', 3.00, 7000.00, 'LG-261115-002', 'LAY-01');
-INSERT INTO public.detail_pesanan VALUES ('DET-005', 2.00, 12000.00, 'LG-261116-001', 'LAY-06');
-INSERT INTO public.detail_pesanan VALUES ('DET-006', 5.00, 10000.00, 'LG-261117-001', 'LAY-06');
-INSERT INTO public.detail_pesanan VALUES ('DET-007', 5.00, 25000.00, 'LG-261118-001', 'LAY-04');
-INSERT INTO public.detail_pesanan VALUES ('DET-008', 2.00, 6500.00, 'LG-261118-001', 'LAY-01');
-INSERT INTO public.detail_pesanan VALUES ('DET-011', 1.00, 6500.00, 'LG-261201-001', 'LAY-01');
-INSERT INTO public.detail_pesanan VALUES ('DET-012', 2.00, 6500.00, 'LG-261201-002', 'LAY-01');
-INSERT INTO public.detail_pesanan VALUES ('DET-013', 1.00, 6500.00, 'LG-261201-003', 'LAY-01');
+INSERT INTO public.detail_pesanan VALUES ('DET-001', 4.00, 7000.00, 'LG-261114-001', 'LAY-01', 'Selesai');
+INSERT INTO public.detail_pesanan VALUES ('DET-002', 5.00, 7000.00, 'LG-261114-002', 'LAY-01', 'Selesai');
+INSERT INTO public.detail_pesanan VALUES ('DET-003', 3.00, 12000.00, 'LG-261115-001', 'LAY-06', 'Selesai');
+INSERT INTO public.detail_pesanan VALUES ('DET-004', 3.00, 7000.00, 'LG-261115-002', 'LAY-01', 'Selesai');
+INSERT INTO public.detail_pesanan VALUES ('DET-005', 2.00, 12000.00, 'LG-261116-001', 'LAY-06', 'Selesai');
+INSERT INTO public.detail_pesanan VALUES ('DET-006', 5.00, 10000.00, 'LG-261117-001', 'LAY-06', 'Selesai');
+INSERT INTO public.detail_pesanan VALUES ('DET-007', 5.00, 25000.00, 'LG-261118-001', 'LAY-04', 'Selesai');
+INSERT INTO public.detail_pesanan VALUES ('DET-008', 2.00, 6500.00, 'LG-261118-001', 'LAY-01', 'Selesai');
+INSERT INTO public.detail_pesanan VALUES ('DET-011', 1.00, 6500.00, 'LG-261201-001', 'LAY-01', 'Selesai');
+INSERT INTO public.detail_pesanan VALUES ('DET-012', 2.00, 6500.00, 'LG-261201-002', 'LAY-01', 'Selesai');
+INSERT INTO public.detail_pesanan VALUES ('DET-013', 1.00, 6500.00, 'LG-261201-003', 'LAY-01', 'Selesai');
+INSERT INTO public.detail_pesanan VALUES ('DET-014', 7.00, 5000.00, 'LG-261201-004', 'LAY-02', 'Selesai');
+INSERT INTO public.detail_pesanan VALUES ('DET-015', 8.00, 10000.00, 'LG-261201-004', 'LAY-06', 'Selesai');
+INSERT INTO public.detail_pesanan VALUES ('DET-016', 1.00, 15000.00, 'LG-261202-001', 'LAY-07', 'Siap Diambil');
+INSERT INTO public.detail_pesanan VALUES ('DET-017', 1.00, 15000.00, 'LG-261202-002', 'LAY-07', 'Siap Diambil');
+INSERT INTO public.detail_pesanan VALUES ('DET-018', 1.00, 25000.00, 'LG-261202-002', 'LAY-04', 'Siap Diambil');
+INSERT INTO public.detail_pesanan VALUES ('DET-019', 2.00, 15000.00, 'LG-261202-003', 'LAY-07', 'Siap Diambil');
+INSERT INTO public.detail_pesanan VALUES ('DET-020', 1.00, 25000.00, 'LG-261202-003', 'LAY-04', 'Siap Diambil');
+INSERT INTO public.detail_pesanan VALUES ('DET-021', 2.00, 6500.00, 'LG-261202-004', 'LAY-01', 'Selesai');
+INSERT INTO public.detail_pesanan VALUES ('DET-022', 8.00, 4500.00, 'LG-261202-004', 'LAY-03', 'Selesai');
+INSERT INTO public.detail_pesanan VALUES ('DET-023', 1.00, 15000.00, 'LG-261203-001', 'LAY-07', 'Selesai');
+INSERT INTO public.detail_pesanan VALUES ('DET-024', 1.00, 25000.00, 'LG-261203-001', 'LAY-04', 'Selesai');
+INSERT INTO public.detail_pesanan VALUES ('DET-025', 1.00, 5000.00, 'LG-261203-002', 'LAY-02', 'Antrean');
+INSERT INTO public.detail_pesanan VALUES ('DET-026', 2.00, 6500.00, 'LG-261203-002', 'LAY-01', 'Antrean');
+INSERT INTO public.detail_pesanan VALUES ('DET-027', 1.00, 15000.00, 'LG-261203-002', 'LAY-07', 'Antrean');
+INSERT INTO public.detail_pesanan VALUES ('DET-028', 1.00, 25000.00, 'LG-261203-002', 'LAY-04', 'Antrean');
 
 
 --
@@ -253,8 +265,8 @@ INSERT INTO public.layanan VALUES ('LAY-01', 'Cuci Kering + Setrika', 6500.00, 2
 INSERT INTO public.layanan VALUES ('LAY-02', 'Cuci Kering Saja', 5000.00, 24, 'kg', 1, 'KAT-01');
 INSERT INTO public.layanan VALUES ('LAY-03', 'Setrika Saja', 4500.00, 24, 'kg', 1, 'KAT-01');
 INSERT INTO public.layanan VALUES ('LAY-04', 'Bed Cover', 25000.00, 24, 'pcs', 1, 'KAT-02');
-INSERT INTO public.layanan VALUES ('LAY-06', 'Kilat', 10000.00, 6, 'kg', 1, 'KAT-03');
 INSERT INTO public.layanan VALUES ('LAY-07', 'Selimut', 15000.00, 24, 'pcs', 1, 'KAT-02');
+INSERT INTO public.layanan VALUES ('LAY-06', 'Kilat', 10000.00, 6, 'kg', 1, 'KAT-03');
 
 
 --
@@ -395,6 +407,147 @@ INSERT INTO public.log_aktivitas VALUES ('LOG-0131', 'Logout', '2026-12-01 07:23
 INSERT INTO public.log_aktivitas VALUES ('LOG-0132', 'Login', '2026-12-01 07:33:07.208105', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
 INSERT INTO public.log_aktivitas VALUES ('LOG-0133', 'Login', '2026-12-01 07:34:46.239692', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
 INSERT INTO public.log_aktivitas VALUES ('LOG-0134', 'Transaksi POS', '2026-12-01 07:46:06.471759', 'Membuat pesanan baru LG-261201-003 untuk pelanggan PEL-008', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0135', 'Login', '2026-12-01 07:51:29.142039', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0136', 'Login', '2026-12-01 07:53:42.40038', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0137', 'Logout', '2026-12-01 08:03:05.662305', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0138', 'Login', '2026-12-01 08:03:12.87052', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0139', 'Catat Pengeluaran', '2026-12-01 08:05:08.265869', 'Pengeluaran EXP-002 sebesar Rp 200.000 untuk Listrik bulan Desember', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0140', 'Login', '2026-12-01 08:05:46.96115', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0141', 'Login', '2026-12-01 08:08:08.924522', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0142', 'Login', '2026-12-01 08:08:10.686428', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0143', 'Login', '2026-12-01 08:08:35.410985', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0144', 'Login', '2026-12-01 08:10:49.652431', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0145', 'Login', '2026-12-01 08:16:37.345047', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0146', 'Login', '2026-12-01 08:21:03.373101', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0147', 'Login', '2026-12-01 08:23:01.858994', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0148', 'Login', '2026-12-01 08:25:01.092597', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0149', 'Login', '2026-12-01 08:27:59.223944', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0150', 'Login', '2026-12-01 08:31:17.135022', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0151', 'Logout', '2026-12-01 08:32:47.655414', 'User keluar dari sistem', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0152', 'Login', '2026-12-01 08:32:56.171501', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0153', 'Login', '2026-12-01 09:59:02.603245', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0154', 'Transaksi POS', '2026-12-01 09:59:58.727662', 'Membuat pesanan baru LG-261201-004 untuk pelanggan PEL-004', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0155', 'Logout', '2026-12-01 10:00:14.17399', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0156', 'Login', '2026-12-01 10:00:25.411095', 'User login ke sistem dari IP 127.0.0.1', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0157', 'Lantai Produksi', '2026-12-01 10:00:36.518802', 'Pesanan LG-261201-004 dimajukan dari Antrean ke Dicuci', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0158', 'Lantai Produksi', '2026-12-01 10:00:49.418648', 'Pesanan LG-261201-004 dimajukan dari Disetrika ke Siap Diambil', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0159', 'Logout', '2026-12-01 10:00:55.632502', 'User keluar dari sistem', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0160', 'Login', '2026-12-01 10:02:16.256042', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0161', 'Logout', '2026-12-01 10:03:02.678596', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0162', 'Login', '2026-12-01 10:03:26.0564', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0163', 'Login', '2026-12-01 10:07:05.117954', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0164', 'Logout', '2026-12-01 10:07:59.375257', 'User keluar dari sistem', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0165', 'Login', '2026-12-01 11:36:17.486571', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0166', 'Transaksi POS', '2026-12-01 11:37:16.666516', 'Membuat pesanan baru LG-261201-005 untuk pelanggan PEL-006', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0167', 'Logout', '2026-12-01 11:37:42.316298', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0168', 'Login', '2026-12-01 11:37:48.306342', 'User login ke sistem dari IP 127.0.0.1', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0169', 'Lantai Produksi', '2026-12-01 11:38:04.250531', 'Pesanan LG-261201-001 dimajukan dari Antrean ke Dicuci', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0170', 'Lantai Produksi', '2026-12-01 11:38:15.76258', 'Pesanan LG-261201-001 dimajukan dari Dicuci ke Disetrika', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0171', 'Lantai Produksi', '2026-12-01 11:38:30.345974', 'Pesanan LG-261201-001 dimajukan dari Disetrika ke Siap Diambil', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0172', 'Logout', '2026-12-01 11:38:48.176687', 'User keluar dari sistem', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0173', 'Login', '2026-12-01 11:38:55.514125', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0174', 'Pengambilan Pesanan', '2026-12-01 11:39:52.278508', 'Pesanan LG-261114-002 diambil oleh pelanggan', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0175', 'Logout', '2026-12-01 11:40:58.652153', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0176', 'Login', '2026-12-01 11:41:04.33953', 'User login ke sistem dari IP 127.0.0.1', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0177', 'Logout', '2026-12-01 11:42:26.400223', 'User keluar dari sistem', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0178', 'Login', '2026-12-02 12:52:02.988227', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0179', 'Pengambilan Pesanan', '2026-12-02 12:55:34.061424', 'Pesanan LG-261201-001 diambil oleh pelanggan', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0180', 'Logout', '2026-12-02 12:57:01.375296', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0181', 'Login', '2026-12-02 12:57:12.649396', 'User login ke sistem dari IP 127.0.0.1', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0182', 'Lantai Produksi', '2026-12-02 12:57:21.077065', 'Pesanan LG-261201-002 dimajukan dari Antrean ke Dicuci', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0183', 'Lantai Produksi', '2026-12-02 12:57:22.081879', 'Pesanan LG-261201-002 dimajukan dari Dicuci ke Disetrika', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0184', 'Lantai Produksi', '2026-12-02 12:57:25.26776', 'Pesanan LG-261201-002 dimajukan dari Disetrika ke Siap Diambil', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0185', 'Lantai Produksi', '2026-12-02 12:57:26.602692', 'Pesanan LG-261201-003 dimajukan dari Antrean ke Dicuci', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0186', 'Lantai Produksi', '2026-12-02 12:57:27.270485', 'Pesanan LG-261201-003 dimajukan dari Dicuci ke Disetrika', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0187', 'Lantai Produksi', '2026-12-02 12:57:29.361164', 'Pesanan LG-261201-003 dimajukan dari Disetrika ke Siap Diambil', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0188', 'Login', '2026-12-02 12:58:28.30221', 'User login ke sistem dari IP 127.0.0.1', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0189', 'Logout', '2026-12-02 13:13:50.278968', 'User keluar dari sistem', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0190', 'Login', '2026-12-02 13:20:42.610156', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0191', 'Transaksi POS', '2026-12-02 13:21:24.031468', 'Membuat pesanan baru LG-261202-001 untuk pelanggan PEL-006', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0192', 'Logout', '2026-12-02 13:21:31.427181', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0193', 'Login', '2026-12-02 13:21:37.624919', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0194', 'Logout', '2026-12-02 13:21:42.416701', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0195', 'Login', '2026-12-02 13:21:49.127141', 'User login ke sistem dari IP 127.0.0.1', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0196', 'Lantai Produksi', '2026-12-02 13:21:58.059409', 'Pesanan LG-261202-001 dimajukan dari Antrean ke Dicuci', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0197', 'Logout', '2026-12-02 13:25:57.020471', 'User keluar dari sistem', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0198', 'Login', '2026-12-02 13:44:54.350391', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0199', 'Pengambilan Pesanan', '2026-12-02 13:46:53.91244', 'Pesanan LG-261201-003 diambil oleh pelanggan', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0200', 'Pengambilan Pesanan', '2026-12-02 13:46:58.022209', 'Pesanan LG-261201-002 diambil oleh pelanggan', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0201', 'Pengambilan Pesanan', '2026-12-02 13:47:01.924365', 'Pesanan LG-261201-004 diambil oleh pelanggan', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0202', 'Pengambilan Pesanan', '2026-12-02 13:47:07.073373', 'Pesanan LG-261115-001 diambil oleh pelanggan', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0203', 'Pengambilan Pesanan', '2026-12-02 13:47:12.008318', 'Pesanan LG-261114-001 diambil oleh pelanggan', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0204', 'Logout', '2026-12-02 13:48:51.155173', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0205', 'Login', '2026-12-02 13:49:02.489153', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0206', 'Toggle Layanan', '2026-12-02 13:49:34.542787', 'Layanan Kilat (LAY-06) dinonaktifkan', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0207', 'Logout', '2026-12-02 13:49:40.245386', 'User keluar dari sistem', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0208', 'Login', '2026-12-02 13:49:47.289609', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0209', 'Logout', '2026-12-02 13:49:55.538499', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0210', 'Login', '2026-12-02 13:50:02.098633', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0211', 'Toggle Layanan', '2026-12-02 13:50:14.282463', 'Layanan Kilat (LAY-06) diaktifkan kembali', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0212', 'Logout', '2026-12-02 13:55:27.193123', 'User keluar dari sistem', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0213', 'Login', '2026-12-02 14:15:54.080431', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0214', 'Transaksi POS', '2026-12-02 14:17:03.898978', 'Membuat pesanan baru LG-261202-002 untuk pelanggan PEL-006', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0215', 'Logout', '2026-12-02 14:17:08.732073', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0216', 'Login', '2026-12-02 14:17:17.238795', 'User login ke sistem dari IP 127.0.0.1', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0217', 'Lantai Produksi', '2026-12-02 14:17:53.592781', 'Pesanan LG-261202-001 dimajukan dari Disetrika ke Siap Diambil', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0218', 'Lantai Produksi', '2026-12-02 14:17:57.095632', 'Pesanan LG-261202-002 dimajukan dari Antrean ke Dicuci', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0219', 'Logout', '2026-12-02 14:18:04.023614', 'User keluar dari sistem', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0220', 'Login', '2026-12-02 14:18:14.941996', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0221', 'Transaksi POS', '2026-12-02 14:18:35.212858', 'Membuat pesanan baru LG-261202-003 untuk pelanggan PEL-008', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0222', 'Logout', '2026-12-02 14:18:46.386956', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0223', 'Login', '2026-12-02 14:18:53.457298', 'User login ke sistem dari IP 127.0.0.1', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0224', 'Lantai Produksi', '2026-12-02 14:19:36.431042', 'Pesanan LG-261202-002 dimajukan dari Disetrika ke Siap Diambil', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0225', 'Logout', '2026-12-02 14:19:49.441423', 'User keluar dari sistem', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0226', 'Login', '2026-12-02 14:19:56.807543', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0227', 'Logout', '2026-12-02 14:20:17.933537', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0228', 'Login', '2026-12-02 14:20:26.205963', 'User login ke sistem dari IP 127.0.0.1', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0229', 'Logout', '2026-12-02 14:21:18.376462', 'User keluar dari sistem', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0230', 'Login', '2026-12-02 14:21:26.249748', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0231', 'Logout', '2026-12-02 14:21:54.481599', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0232', 'Login', '2026-12-02 14:22:01.978715', 'User login ke sistem dari IP 127.0.0.1', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0233', 'Logout', '2026-12-02 14:22:48.119345', 'User keluar dari sistem', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0234', 'Login', '2026-12-02 14:22:54.363523', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0235', 'Logout', '2026-12-02 14:31:34.856697', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0236', 'Login', '2026-12-02 14:31:47.616499', 'User login ke sistem dari IP 127.0.0.1', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0237', 'Login', '2026-12-02 14:33:43.494253', 'User login ke sistem dari IP ::1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0238', 'Logout', '2026-12-02 14:34:07.895898', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0239', 'Login', '2026-12-02 14:34:13.704274', 'User login ke sistem dari IP ::1', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0240', 'Logout', '2026-12-02 14:35:12.449569', 'User keluar dari sistem', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0241', 'Login', '2026-12-02 14:35:24.476896', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0242', 'Logout', '2026-12-02 14:45:29.391426', 'User keluar dari sistem', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0243', 'Login', '2026-12-02 14:45:40.263843', 'User login ke sistem dari IP ::1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0244', 'Logout', '2026-12-02 14:50:53.295334', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0245', 'Login', '2026-12-02 15:10:17.721553', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0246', 'Logout', '2026-12-02 15:15:01.673903', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0247', 'Login', '2026-12-02 15:15:13.414743', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0248', 'Transaksi POS', '2026-12-02 15:20:48.440469', 'Membuat pesanan baru LG-261202-004 untuk pelanggan PEL-002', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0249', 'Logout', '2026-12-02 15:21:06.295795', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0250', 'Login', '2026-12-02 15:21:28.195641', 'User login ke sistem dari IP 127.0.0.1', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0251', 'Lantai Produksi', '2026-12-02 15:21:51.641591', 'Pesanan LG-261202-004 dimajukan dari Antrean ke Dicuci', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0252', 'Lantai Produksi', '2026-12-02 15:23:09.916586', 'Pesanan LG-261202-003 dimajukan dari Antrean ke Dicuci', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0253', 'Lantai Produksi', '2026-12-02 15:24:25.437065', 'Pesanan LG-261202-004 dimajukan dari Dicuci ke Disetrika', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0254', 'Lantai Produksi', '2026-12-02 15:24:35.225881', 'Pesanan LG-261202-003 dimajukan dari Disetrika ke Siap Diambil', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0255', 'Lantai Produksi', '2026-12-02 15:24:54.874403', 'Pesanan LG-261202-004 dimajukan dari Disetrika ke Siap Diambil', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0256', 'Logout', '2026-12-02 15:25:05.902798', 'User keluar dari sistem', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0257', 'Login', '2026-12-02 15:25:12.351493', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0258', 'Pengambilan Pesanan', '2026-12-02 15:25:54.253369', 'Pesanan LG-261202-004 diambil oleh pelanggan', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0259', 'Logout', '2026-12-02 15:27:48.770198', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0260', 'Login', '2026-12-02 15:27:56.162445', 'User login ke sistem dari IP 127.0.0.1', 'USR-001');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0261', 'Login', '2026-12-03 10:24:14.619938', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0262', 'Transaksi POS', '2026-12-03 10:35:34.568273', 'Membuat pesanan baru LG-261203-001 untuk pelanggan PEL-009', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0263', 'Logout', '2026-12-03 10:35:42.421491', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0264', 'Login', '2026-12-03 10:35:50.527009', 'User login ke sistem dari IP 127.0.0.1', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0265', 'Lantai Produksi', '2026-12-03 10:43:01.732265', 'Pesanan LG-261203-001 dimajukan dari Antrean ke Dicuci', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0266', 'Lantai Produksi', '2026-12-03 10:43:19.33768', 'Pesanan LG-261203-001 dimajukan dari Dicuci ke Disetrika', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0267', 'Lantai Produksi', '2026-12-03 10:43:23.456261', 'Pesanan LG-261203-001 dimajukan dari Dicuci ke Disetrika', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0268', 'Lantai Produksi', '2026-12-03 10:43:28.856343', 'Pesanan LG-261203-001 dimajukan dari Dicuci ke Disetrika', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0269', 'Lantai Produksi', '2026-12-03 10:50:02.388402', 'Pesanan LG-261203-001 dimajukan dari Disetrika ke Siap Diambil', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0270', 'Logout', '2026-12-03 10:50:16.402815', 'User keluar dari sistem', 'USR-003');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0271', 'Login', '2026-12-03 10:50:23.033233', 'User login ke sistem dari IP 127.0.0.1', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0272', 'Pengambilan Pesanan', '2026-12-03 10:50:30.889332', 'Pesanan LG-261203-001 diambil oleh pelanggan', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0273', 'Transaksi POS', '2026-12-03 10:53:29.852074', 'Membuat pesanan baru LG-261203-002 untuk pelanggan PEL-002', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0274', 'Logout', '2026-12-03 10:53:40.892286', 'User keluar dari sistem', 'USR-002');
+INSERT INTO public.log_aktivitas VALUES ('LOG-0275', 'Login', '2026-12-03 10:53:47.652105', 'User login ke sistem dari IP 127.0.0.1', 'USR-003');
 
 
 --
@@ -433,6 +586,13 @@ INSERT INTO public.pembayaran VALUES ('PAY-007', '2026-11-18 07:32:22', 138000.0
 INSERT INTO public.pembayaran VALUES ('PAY-008', '2026-12-01 07:22:57.618938', 6500.00, 0.00, 'LG-261201-001', 'MET-01', 'USR-002');
 INSERT INTO public.pembayaran VALUES ('PAY-009', '2026-12-01 07:23:32.779745', 100000.00, 87000.00, 'LG-261201-002', 'MET-01', 'USR-002');
 INSERT INTO public.pembayaran VALUES ('PAY-010', '2026-12-01 07:46:06.436161', 6500.00, 0.00, 'LG-261201-003', 'MET-01', 'USR-002');
+INSERT INTO public.pembayaran VALUES ('PAY-011', '2026-12-01 09:59:58.695612', 250000.00, 135000.00, 'LG-261201-004', 'MET-01', 'USR-002');
+INSERT INTO public.pembayaran VALUES ('PAY-012', '2026-12-01 11:39:52.261783', 35000.00, 0.00, 'LG-261114-002', 'MET-01', 'USR-002');
+INSERT INTO public.pembayaran VALUES ('PAY-013', '2026-12-02 13:21:23.991484', 15000.00, 0.00, 'LG-261202-001', 'MET-01', 'USR-002');
+INSERT INTO public.pembayaran VALUES ('PAY-014', '2026-12-02 14:17:03.859499', 40000.00, 0.00, 'LG-261202-002', 'MET-01', 'USR-002');
+INSERT INTO public.pembayaran VALUES ('PAY-015', '2026-12-02 14:18:35.147392', 55000.00, 0.00, 'LG-261202-003', 'MET-01', 'USR-002');
+INSERT INTO public.pembayaran VALUES ('PAY-016', '2026-12-02 15:25:54.232135', 98000.00, 49000.00, 'LG-261202-004', 'MET-01', 'USR-002');
+INSERT INTO public.pembayaran VALUES ('PAY-017', '2026-12-03 10:50:30.872729', 40000.00, 0.00, 'LG-261203-001', 'MET-01', 'USR-002');
 
 
 --
@@ -440,22 +600,30 @@ INSERT INTO public.pembayaran VALUES ('PAY-010', '2026-12-01 07:46:06.436161', 6
 --
 
 INSERT INTO public.pengeluaran VALUES ('EXP-001', '2026-11-16 00:00:00', 'Sabun', 200000.00, 'USR-001', 'KP-02');
+INSERT INTO public.pengeluaran VALUES ('EXP-002', '2026-12-01 00:00:00', 'Listrik bulan Desember', 200000.00, 'USR-001', 'KP-01');
 
 
 --
 -- Data for Name: pesanan; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.pesanan VALUES ('LG-261114-001', '2026-11-14 20:22:33', '2026-11-15 20:22:33', 'Siap Diambil', 28000.00, 'Lunas', 'A1', 'Pisahkan baju putih', false, 'PEL-001', 'USR-002');
-INSERT INTO public.pesanan VALUES ('LG-261115-001', '2026-11-16 15:22:33', '2026-11-16 21:22:33', 'Siap Diambil', 36000.00, 'Lunas', 'Rak A-01', 'Baju kerja disetrika rapi dan licin', true, 'PEL-003', 'USR-002');
 INSERT INTO public.pesanan VALUES ('LG-261115-002', '2026-11-16 19:22:33', '2026-11-17 19:22:33', 'Selesai', 21000.00, 'Lunas', 'Rak A-01', 'Celana levis jangan disikat kasar', false, 'PEL-004', 'USR-002');
 INSERT INTO public.pesanan VALUES ('LG-261116-001', '2026-11-16 20:57:32', '2026-11-17 22:53:44', 'Selesai', 24000.00, 'Lunas', 'Rak A-01', 'Kilat: Gantung', true, 'PEL-006', 'USR-002');
 INSERT INTO public.pesanan VALUES ('LG-261117-001', '2026-11-17 23:11:08', '2026-11-17 23:13:08', 'Selesai', 50000.00, 'Lunas', 'Gantungan 2', 'Kilat: jangan di cuci pake sabun biasa', true, 'PEL-007', 'USR-002');
 INSERT INTO public.pesanan VALUES ('LG-261118-001', '2026-11-18 07:32:22', '2026-11-18 07:35:09', 'Selesai', 138000.00, 'Lunas', 'Rak A-01', 'Cuci Kering + Setrika: Pisahkan Putih, Gantung, Jangan Dilipat', false, 'PEL-008', 'USR-002');
-INSERT INTO public.pesanan VALUES ('LG-261114-002', '2026-11-15 20:22:33', '2026-11-17 20:22:33', 'Siap Diambil', 35000.00, 'Belum Lunas', 'Gantungan 1', 'Gunakan pewangi extra', false, 'PEL-002', 'USR-002');
-INSERT INTO public.pesanan VALUES ('LG-261201-001', '2026-12-01 07:22:57.618938', '2026-12-02 07:22:57', 'Antrean', 6500.00, 'Lunas', NULL, '', false, 'PEL-006', 'USR-002');
-INSERT INTO public.pesanan VALUES ('LG-261201-002', '2026-12-01 07:23:32.779745', '2026-12-02 07:23:32', 'Antrean', 13000.00, 'Lunas', NULL, '', false, 'PEL-008', 'USR-002');
-INSERT INTO public.pesanan VALUES ('LG-261201-003', '2026-12-01 07:46:06.436161', '2026-12-02 07:46:06', 'Antrean', 6500.00, 'Lunas', NULL, '', false, 'PEL-008', 'USR-002');
+INSERT INTO public.pesanan VALUES ('LG-261203-001', '2026-12-03 10:35:34.533466', '2026-12-03 10:50:30.881243', 'Selesai', 40000.00, 'Lunas', 'Rak A-01', '', false, 'PEL-009', 'USR-002');
+INSERT INTO public.pesanan VALUES ('LG-261203-002', '2026-12-03 10:53:29.820914', '2026-12-04 10:53:29', 'Antrean', 58000.00, 'Belum Lunas', NULL, '', false, 'PEL-002', 'USR-002');
+INSERT INTO public.pesanan VALUES ('LG-261114-002', '2026-11-15 20:22:33', '2026-12-01 11:39:52.270789', 'Selesai', 35000.00, 'Lunas', 'Gantungan 1', 'Gunakan pewangi extra', false, 'PEL-002', 'USR-002');
+INSERT INTO public.pesanan VALUES ('LG-261201-001', '2026-12-01 07:22:57.618938', '2026-12-02 12:55:34.051475', 'Selesai', 6500.00, 'Lunas', 'Rak A-02', '', false, 'PEL-006', 'USR-002');
+INSERT INTO public.pesanan VALUES ('LG-261201-003', '2026-12-01 07:46:06.436161', '2026-12-02 13:46:53.889322', 'Selesai', 6500.00, 'Lunas', 'Rak A-01', '', false, 'PEL-008', 'USR-002');
+INSERT INTO public.pesanan VALUES ('LG-261201-002', '2026-12-01 07:23:32.779745', '2026-12-02 13:46:58.010914', 'Selesai', 13000.00, 'Lunas', 'Rak A-01', '', false, 'PEL-008', 'USR-002');
+INSERT INTO public.pesanan VALUES ('LG-261201-004', '2026-12-01 09:59:58.695612', '2026-12-02 13:47:01.912524', 'Selesai', 115000.00, 'Lunas', 'Rak A-01', '', true, 'PEL-004', 'USR-002');
+INSERT INTO public.pesanan VALUES ('LG-261115-001', '2026-11-16 15:22:33', '2026-12-02 13:47:07.059548', 'Selesai', 36000.00, 'Lunas', 'Rak A-01', 'Baju kerja disetrika rapi dan licin', true, 'PEL-003', 'USR-002');
+INSERT INTO public.pesanan VALUES ('LG-261114-001', '2026-11-14 20:22:33', '2026-12-02 13:47:11.995537', 'Selesai', 28000.00, 'Lunas', 'A1', 'Pisahkan baju putih', false, 'PEL-001', 'USR-002');
+INSERT INTO public.pesanan VALUES ('LG-261202-001', '2026-12-02 13:21:23.991484', '2026-12-03 13:21:23', 'Siap Diambil', 15000.00, 'Lunas', 'Rak C-01', '', false, 'PEL-006', 'USR-002');
+INSERT INTO public.pesanan VALUES ('LG-261202-002', '2026-12-02 14:17:03.859499', '2026-12-03 14:17:03', 'Siap Diambil', 40000.00, 'Lunas', 'Rak A-01', '', false, 'PEL-006', 'USR-002');
+INSERT INTO public.pesanan VALUES ('LG-261202-003', '2026-12-02 14:18:35.147392', '2026-12-03 14:18:35', 'Siap Diambil', 55000.00, 'Lunas', 'Rak A-02', '', false, 'PEL-008', 'USR-002');
+INSERT INTO public.pesanan VALUES ('LG-261202-004', '2026-12-02 15:20:48.417468', '2026-12-02 15:25:54.241196', 'Selesai', 49000.00, 'Lunas', 'Gantungan 1', 'Cuci Kering + Setrika: Pisahkan Putih', false, 'PEL-002', 'USR-002');
 
 
 --
@@ -494,6 +662,47 @@ INSERT INTO public.riwayat_status VALUES ('RW-034', 'Siap Diambil', '2026-12-01 
 INSERT INTO public.riwayat_status VALUES ('RW-035', 'Antrean', '2026-12-01 07:22:57.618938', 'Pesanan baru diterima di kasir', 'LG-261201-001', 'USR-002');
 INSERT INTO public.riwayat_status VALUES ('RW-036', 'Antrean', '2026-12-01 07:23:32.779745', 'Pesanan baru diterima di kasir', 'LG-261201-002', 'USR-002');
 INSERT INTO public.riwayat_status VALUES ('RW-037', 'Antrean', '2026-12-01 07:46:06.436161', 'Pesanan baru diterima di kasir', 'LG-261201-003', 'USR-002');
+INSERT INTO public.riwayat_status VALUES ('RW-038', 'Antrean', '2026-12-01 09:59:58.695612', 'Pesanan baru diterima di kasir', 'LG-261201-004', 'USR-002');
+INSERT INTO public.riwayat_status VALUES ('RW-039', 'Dicuci', '2026-12-01 10:00:36.499709', 'Cucian dimasukkan ke mesin cuci', 'LG-261201-004', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-040', 'Siap Diambil', '2026-12-01 10:00:49.379385', 'Cucian selesai disetrika dan dipacking rapi', 'LG-261201-004', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-042', 'Dicuci', '2026-12-01 11:38:04.21727', 'Cucian dimasukkan ke mesin cuci', 'LG-261201-001', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-043', 'Disetrika', '2026-12-01 11:38:15.729751', 'Cucian masuk ke tahap setrika uap', 'LG-261201-001', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-044', 'Siap Diambil', '2026-12-01 11:38:30.34021', 'Cucian selesai disetrika dan dipacking rapi', 'LG-261201-001', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-045', 'Selesai', '2026-12-01 11:39:52.270789', 'Pesanan telah diambil oleh pelanggan', 'LG-261114-002', 'USR-002');
+INSERT INTO public.riwayat_status VALUES ('RW-046', 'Selesai', '2026-12-02 12:55:34.051475', 'Pesanan telah diambil oleh pelanggan', 'LG-261201-001', 'USR-002');
+INSERT INTO public.riwayat_status VALUES ('RW-047', 'Dicuci', '2026-12-02 12:57:21.067033', 'Cucian dimasukkan ke mesin cuci', 'LG-261201-002', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-048', 'Disetrika', '2026-12-02 12:57:22.067726', 'Cucian masuk ke tahap setrika uap', 'LG-261201-002', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-049', 'Siap Diambil', '2026-12-02 12:57:25.261171', 'Cucian selesai disetrika dan dipacking rapi', 'LG-261201-002', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-050', 'Dicuci', '2026-12-02 12:57:26.588045', 'Cucian dimasukkan ke mesin cuci', 'LG-261201-003', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-051', 'Disetrika', '2026-12-02 12:57:27.252603', 'Cucian masuk ke tahap setrika uap', 'LG-261201-003', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-052', 'Siap Diambil', '2026-12-02 12:57:29.332519', 'Cucian selesai disetrika dan dipacking rapi', 'LG-261201-003', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-053', 'Antrean', '2026-12-02 13:21:23.991484', 'Pesanan baru diterima di kasir', 'LG-261202-001', 'USR-002');
+INSERT INTO public.riwayat_status VALUES ('RW-054', 'Dicuci', '2026-12-02 13:21:58.045931', 'Cucian dimasukkan ke mesin cuci', 'LG-261202-001', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-055', 'Selesai', '2026-12-02 13:46:53.889322', 'Pesanan telah diambil oleh pelanggan', 'LG-261201-003', 'USR-002');
+INSERT INTO public.riwayat_status VALUES ('RW-056', 'Selesai', '2026-12-02 13:46:58.010914', 'Pesanan telah diambil oleh pelanggan', 'LG-261201-002', 'USR-002');
+INSERT INTO public.riwayat_status VALUES ('RW-057', 'Selesai', '2026-12-02 13:47:01.912524', 'Pesanan telah diambil oleh pelanggan', 'LG-261201-004', 'USR-002');
+INSERT INTO public.riwayat_status VALUES ('RW-058', 'Selesai', '2026-12-02 13:47:07.059548', 'Pesanan telah diambil oleh pelanggan', 'LG-261115-001', 'USR-002');
+INSERT INTO public.riwayat_status VALUES ('RW-059', 'Selesai', '2026-12-02 13:47:11.995537', 'Pesanan telah diambil oleh pelanggan', 'LG-261114-001', 'USR-002');
+INSERT INTO public.riwayat_status VALUES ('RW-060', 'Antrean', '2026-12-02 14:17:03.859499', 'Pesanan baru diterima di kasir', 'LG-261202-002', 'USR-002');
+INSERT INTO public.riwayat_status VALUES ('RW-061', 'Siap Diambil', '2026-12-02 14:17:53.579523', 'Cucian selesai disetrika dan dipacking rapi', 'LG-261202-001', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-062', 'Dicuci', '2026-12-02 14:17:57.048105', 'Cucian dimasukkan ke mesin cuci', 'LG-261202-002', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-063', 'Antrean', '2026-12-02 14:18:35.147392', 'Pesanan baru diterima di kasir', 'LG-261202-003', 'USR-002');
+INSERT INTO public.riwayat_status VALUES ('RW-064', 'Siap Diambil', '2026-12-02 14:19:36.389024', 'Cucian selesai disetrika dan dipacking rapi', 'LG-261202-002', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-065', 'Antrean', '2026-12-02 15:20:48.417468', 'Pesanan baru diterima di kasir', 'LG-261202-004', 'USR-002');
+INSERT INTO public.riwayat_status VALUES ('RW-066', 'Dicuci', '2026-12-02 15:21:51.601251', 'Cucian dimasukkan ke mesin cuci', 'LG-261202-004', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-067', 'Dicuci', '2026-12-02 15:23:09.90765', 'Cucian dimasukkan ke mesin cuci', 'LG-261202-003', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-068', 'Disetrika', '2026-12-02 15:24:25.425792', 'Cucian masuk ke tahap setrika uap', 'LG-261202-004', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-069', 'Siap Diambil', '2026-12-02 15:24:35.189364', 'Cucian selesai disetrika dan dipacking rapi', 'LG-261202-003', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-070', 'Siap Diambil', '2026-12-02 15:24:54.861493', 'Cucian selesai disetrika dan dipacking rapi', 'LG-261202-004', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-071', 'Selesai', '2026-12-02 15:25:54.241196', 'Pesanan telah diambil oleh pelanggan', 'LG-261202-004', 'USR-002');
+INSERT INTO public.riwayat_status VALUES ('RW-072', 'Antrean', '2026-12-03 10:35:34.533466', 'Pesanan baru diterima di kasir', 'LG-261203-001', 'USR-002');
+INSERT INTO public.riwayat_status VALUES ('RW-073', 'Dicuci', '2026-12-03 10:43:01.710778', 'Cucian dimasukkan ke mesin cuci', 'LG-261203-001', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-074', 'Disetrika', '2026-12-03 10:43:19.322759', 'Cucian masuk ke tahap setrika uap', 'LG-261203-001', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-075', 'Disetrika', '2026-12-03 10:43:23.446991', 'Cucian masuk ke tahap setrika uap', 'LG-261203-001', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-076', 'Disetrika', '2026-12-03 10:43:28.843585', 'Cucian masuk ke tahap setrika uap', 'LG-261203-001', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-077', 'Siap Diambil', '2026-12-03 10:50:02.375907', 'Cucian selesai disetrika dan dipacking rapi', 'LG-261203-001', 'USR-003');
+INSERT INTO public.riwayat_status VALUES ('RW-078', 'Selesai', '2026-12-03 10:50:30.881243', 'Pesanan telah diambil oleh pelanggan', 'LG-261203-001', 'USR-002');
+INSERT INTO public.riwayat_status VALUES ('RW-079', 'Antrean', '2026-12-03 10:53:29.820914', 'Pesanan baru diterima di kasir', 'LG-261203-002', 'USR-002');
 
 
 --
@@ -728,6 +937,21 @@ ALTER TABLE ONLY public.riwayat_status
 ALTER TABLE ONLY public.riwayat_status
     ADD CONSTRAINT riwayat_status_id_pesanan_fkey FOREIGN KEY (id_pesanan) REFERENCES public.pesanan(id_pesanan) ON UPDATE CASCADE ON DELETE CASCADE;
 
+
+--
+-- Schema extensions: service icon key, workflow mode, customer soft-archive, 24h WA notification tracking
+--
+ALTER TABLE public.layanan ADD COLUMN IF NOT EXISTS ikon character varying(50);
+ALTER TABLE public.layanan ADD COLUMN IF NOT EXISTS alur_pengerjaan character varying(20) NOT NULL DEFAULT 'wash_iron';
+ALTER TABLE public.pelanggan ADD COLUMN IF NOT EXISTS status_aktif smallint NOT NULL DEFAULT 1;
+ALTER TABLE public.pesanan ADD COLUMN IF NOT EXISTS wa_notified_at timestamp without time zone;
+
+UPDATE public.layanan SET ikon = 'cuci-setrika', alur_pengerjaan = 'wash_iron' WHERE id_layanan = 'LAY-01';
+UPDATE public.layanan SET ikon = 'cuci-kering',  alur_pengerjaan = 'wash_only' WHERE id_layanan = 'LAY-02';
+UPDATE public.layanan SET ikon = 'setrika',      alur_pengerjaan = 'iron_only' WHERE id_layanan = 'LAY-03';
+UPDATE public.layanan SET ikon = 'bed-cover',    alur_pengerjaan = 'wash_only' WHERE id_layanan = 'LAY-04';
+UPDATE public.layanan SET ikon = 'kilat',        alur_pengerjaan = 'wash_iron' WHERE id_layanan = 'LAY-06';
+UPDATE public.layanan SET ikon = 'selimut',      alur_pengerjaan = 'wash_only' WHERE id_layanan = 'LAY-07';
 
 --
 -- PostgreSQL database dump complete

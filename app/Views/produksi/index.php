@@ -46,24 +46,64 @@ foreach ($allRawOrders as $row) {
     $subtotal = (float)($row['total_harga'] ?? $row['total_biaya'] ?? 0);
     $rate = $weight > 0 ? ($subtotal / $weight) : $subtotal;
 
-    $clientOrders[] = [
-        'code'          => $row['id_pesanan'],
-        'customerName'  => $row['nama_pelanggan'] ?? 'Pelanggan',
-        'customerPhone' => $row['no_telepon'] ?? '',
-        'serviceName'   => $row['nama_layanan'] ?? 'Cuci Kering + Setrika',
-        'isKilat'       => \App\Core\Helper::isTrue($row['is_kilat'] ?? false),
-        'weight'        => $weight,
-        'unit'          => $row['satuan'] ?? 'kg',
-        'rate'          => $rate,
-        'subtotal'      => $subtotal,
-        'status'        => $frontStatus,
-        'notes'         => array_values($notesArr),
-        'slaText'       => $slaDisplay,
-        'isUrgent'      => $isUrgent,
-        'rackLocation'  => $row['lokasi_rak'] ?? '',
-        'createdAt'     => $row['tanggal_masuk'] ?? date('c'),
-        'deadline'      => $row['tanggal_keluar'] ?? date('c', $deadlineTs)
-    ];
+    $itemsList = json_decode($row['items_json'] ?? '[]', true);
+    if (!is_array($itemsList) || empty($itemsList)) {
+        $itemsList = [[
+            'id_detail'    => '0',
+            'nama_layanan' => $row['nama_layanan'] ?? 'Cuci Kering + Setrika',
+            'jumlah'       => $weight,
+            'satuan'       => $row['satuan'] ?? 'kg',
+            'harga_satuan' => $weight > 0 ? ($subtotal / $weight) : $subtotal
+        ]];
+    }
+
+    foreach ($itemsList as $it) {
+        $itQty = (float)($it['jumlah'] ?? 1);
+        $itRate = (float)($it['harga_satuan'] ?? 0);
+        $itSub = $itQty * $itRate;
+        $rawItStatus = strtolower(trim((string)($it['status_item'] ?? $row['status_cucian'] ?? 'Antrean')));
+        $itemFrontStatus = 'diterima';
+        if ($rawItStatus === 'dicuci') {
+            $itemFrontStatus = 'dicuci';
+        } elseif ($rawItStatus === 'disetrika') {
+            $itemFrontStatus = 'disetrika';
+        } elseif (in_array($rawItStatus, ['siap diambil', 'selesai', 'sudah diambil'], true)) {
+            $itemFrontStatus = 'selesai';
+        }
+
+        $itServiceName = $it['nama_layanan'] ?? 'Cuci Kering + Setrika';
+        $itUnitRaw = $it['satuan'] ?? 'kg';
+        $itKatName = $it['nama_kategori'] ?? '';
+        $itSavedAlur = $it['alur_pengerjaan'] ?? null;
+        $iconMeta = \App\Core\ServiceIcon::meta($itServiceName, $it['ikon'] ?? null, $itUnitRaw, $itKatName);
+        $wfMeta = \App\Core\ServiceIcon::workflow($itServiceName, $itKatName, $itUnitRaw, $itSavedAlur);
+
+        $clientOrders[] = [
+            'cardKey'       => $row['id_pesanan'] . '_' . ($it['id_detail'] ?? '0'),
+            'idDetail'      => $it['id_detail'] ?? '',
+            'code'          => $row['id_pesanan'],
+            'customerName'  => $row['nama_pelanggan'] ?? 'Pelanggan',
+            'customerPhone' => $row['no_telepon'] ?? '',
+            'serviceName'   => $itServiceName,
+            'iconUrl'       => $iconMeta['url'],
+            'iconBg'        => $iconMeta['bg'],
+            'workflowMode'  => $wfMeta['mode'],
+            'workflowLabel' => $wfMeta['label'],
+            'isKilat'       => \App\Core\Helper::isTrue($row['is_kilat'] ?? false),
+            'weight'        => $itQty,
+            'unit'          => $itUnitRaw,
+            'unitLabel'     => \App\Core\ServiceIcon::formatUnit($itUnitRaw),
+            'rate'          => $itRate,
+            'subtotal'      => $itSub > 0 ? $itSub : $subtotal,
+            'status'        => $itemFrontStatus,
+            'notes'         => array_values($notesArr),
+            'slaText'       => $slaDisplay,
+            'isUrgent'      => $isUrgent,
+            'rackLocation'  => $row['lokasi_rak'] ?? '',
+            'createdAt'     => $row['tanggal_masuk'] ?? date('c'),
+            'deadline'      => $row['tanggal_keluar'] ?? date('c', $deadlineTs)
+        ];
+    }
 }
 ?>
 
@@ -161,12 +201,7 @@ foreach ($allRawOrders as $row) {
 
       <!-- Single Row Horizontal Filter Pills (Video 2) -->
       <div class="unified-pills-scroll-row" role="tablist" aria-label="Filter Cucian">
-        <button type="button" class="filter-pill-btn is-active" id="seg-btn-semua" onclick="applyUnifiedFilter('semua')" role="tab">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
-          <span>Semua</span>
-          <span class="filter-pill-count" id="count-semua">0</span>
-        </button>
-        <button type="button" class="filter-pill-btn" id="seg-btn-diterima" onclick="applyUnifiedFilter('diterima')" role="tab">
+        <button type="button" class="filter-pill-btn is-active" id="seg-btn-diterima" onclick="applyUnifiedFilter('diterima')" role="tab">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
           <span>1. Diterima</span>
           <span class="filter-pill-count" id="count-diterima">0</span>
@@ -177,7 +212,7 @@ foreach ($allRawOrders as $row) {
           <span class="filter-pill-count" id="count-dicuci">0</span>
         </button>
         <button type="button" class="filter-pill-btn" id="seg-btn-disetrika" onclick="applyUnifiedFilter('disetrika')" role="tab">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16a2 2 0 0 0 2-2l-1.5-6.5A4 4 0 0 0 16.6 7H7a4 4 0 0 0-4 4v7a1 1 0 0 0 1 1z"/><path d="M7 7V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"/></svg>
           <span>3. Disetrika</span>
           <span class="filter-pill-count" id="count-disetrika">0</span>
         </button>
@@ -221,7 +256,7 @@ const STATE = {
     name: '<?= htmlspecialchars($nama, ENT_QUOTES) ?>',
     role: 'produksi'
   },
-  activeStageTab: 'semua', // 'semua' | 'diterima' | 'dicuci' | 'disetrika'
+  activeStageTab: 'diterima', // 'diterima' | 'dicuci' | 'disetrika'
   quickFilter: 'semua',     // 'semua' | 'kilat' | 'sla'
   searchQuery: '',
   undoTimer: null,
@@ -309,9 +344,8 @@ function getCleanSvg(name, size = 14) {
     case 'washing-machine':
     case 'washer':
       return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3"/><path d="M17 6h.01"/><rect width="18" height="20" x="3" y="2" rx="2"/><circle cx="12" cy="13" r="5"/><path d="M12 18a2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 1 0-5"/></svg>`;
-    case 'sparkles':
-    case 'sparkle':
-      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>`;
+    case 'iron':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16a2 2 0 0 0 2-2l-1.5-6.5A4 4 0 0 0 16.6 7H7a4 4 0 0 0-4 4v7a1 1 0 0 0 1 1z"/><path d="M7 7V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"/></svg>`;
     case 'shirt':
       return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>`;
     case 'zap':
@@ -321,28 +355,46 @@ function getCleanSvg(name, size = 14) {
   }
 }
 
-function getOrderServiceIcon(serviceName) {
-  const s = (serviceName || '').toLowerCase();
-  if (s.includes('setrika') && s.includes('cuci')) return getCleanSvg('shirt', 13);
-  if (s.includes('cuci satuan') || s.includes('bed cover') || s.includes('selimut') || s.includes('sepatu')) return getCleanSvg('package', 13);
-  if (s.includes('cuci')) return getCleanSvg('washing-machine', 13);
-  if (s.includes('setrika')) return getCleanSvg('sparkles', 13);
-  return getCleanSvg('shirt', 13);
+function getOrderServiceIcon(order) {
+  const iconUrl = (order && order.iconUrl) ? order.iconUrl : 'assets/img/services/cuci-setrika.svg';
+  const bg = (order && order.iconBg) ? order.iconBg : 'rgba(2, 132, 199, 0.10)';
+  const alt = (order && order.serviceName) ? order.serviceName : 'Layanan';
+  return `<span style="width: 20px; height: 20px; border-radius: 6px; background: ${bg}; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;"><img src="${escapeHtml(iconUrl)}" alt="${escapeHtml(alt)}" width="13" height="13" style="display: block; object-fit: contain;"></span>`;
 }
 
-function getLabelDateMini() {
-  const now = new Date();
-  return `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')} \u2022 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+function getUnitDisplay(order) {
+  if (order && order.unitLabel) return order.unitLabel;
+  const u = String((order && order.unit) || 'kg').toLowerCase();
+  return u === 'm2' ? 'm²' : u;
+}
+
+function getLabelDateMini(dateStr) {
+  let now = dateStr ? new Date(dateStr) : new Date();
+  if (isNaN(now.getTime())) now = new Date();
+  return `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()} \u2022 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+}
+
+function getLabelStatusText(status) {
+  const s = String(status || '').toLowerCase();
+  if (s === 'diterima' || s === 'antrean') return 'ANTREAN';
+  if (s === 'dicuci') return 'DICUCI';
+  if (s === 'disetrika') return 'DISETRIKA';
+  if (s === 'selesai' || s === 'diambil' || s === 'sudah diambil' || s === 'siap diambil') return 'SIAP DIAMBIL';
+  return s ? s.toUpperCase() : 'ANTREAN';
 }
 
 /* ========================================================================
-   FLOW COMPUTATION (Start, Step, Finish Action Buttons)
+   FLOW COMPUTATION (Sinkron 100% dengan ServiceIcon::workflow)
    ======================================================================== */
 function getJobFlowInfo(order) {
-  const s = (order.serviceName || '').toLowerCase();
-  const needsIron = s.includes('setrika');
-  const needsWash = s.includes('cuci');
-  const isIronOnly = needsIron && !needsWash;
+  const mode = order.workflowMode || (() => {
+    const s = (order.serviceName || '').toLowerCase();
+    if (s.includes('setrika') && !s.includes('cuci')) return 'iron_only';
+    if (s.includes('kering saja') || s.includes('sepatu') || s.includes('karpet') || s.includes('bed cover') || s.includes('selimut')) return 'wash_only';
+    return 'wash_iron';
+  })();
+  const isIronOnly = mode === 'iron_only';
+  const needsIron = mode === 'wash_iron' || mode === 'iron_only';
 
   if (order.status === 'diterima') {
     return {
@@ -454,7 +506,7 @@ function clearSearchInput() {
 
 function resetAllFiltersAndSearch() {
   clearSearchInput();
-  applyUnifiedFilter('semua');
+  applyUnifiedFilter('diterima');
 }
 
 function applyUnifiedFilter(filterKey) {
@@ -600,9 +652,10 @@ function renderFeed() {
         <div class="ticket-customer-row">
           <div class="ticket-customer-name">${escapeHtml(order.customerName)}</div>
           <div class="ticket-service-row">
-            <span style="display: inline-flex; align-items: center; gap: 5px;">
-              ${getOrderServiceIcon(order.serviceName)}
+            <span style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+              ${getOrderServiceIcon(order)}
               <span>${escapeHtml(order.serviceName)}</span>
+              ${order.workflowLabel ? `<span style="font-size: 0.66rem; font-weight: 600; color: #475569; background: #F1F5F9; border: 1px solid #E2E8F0; border-radius: 6px; padding: 1px 6px; white-space: nowrap;">${escapeHtml(order.workflowLabel)}</span>` : ''}
             </span>
             ${order.isKilat ? '<span class="ticket-kilat-badge"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:-1px; margin-right:2px;"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>Kilat</span>' : ''}
           </div>
@@ -612,7 +665,7 @@ function renderFeed() {
         <div class="ticket-metric-strip">
           <div class="metric-cell">
             <span class="metric-label">Muatan</span>
-            <span class="metric-value">${order.weight} ${order.unit}</span>
+            <span class="metric-value">${order.weight} ${escapeHtml(getUnitDisplay(order))}</span>
           </div>
           <div class="metric-cell"></div>
           <div class="metric-cell">
@@ -625,26 +678,33 @@ function renderFeed() {
         <div class="ticket-action-bar">
           ${order.status === 'dicuci' ? `
             <button type="button" class="btn-ticket-undo" title="Kembalikan ke antrean cuci"
-              onclick="confirmRevertOrderStatus('${escapeHtml(order.code)}', 'Antrean')">
+              onclick="confirmRevertOrderStatus('${escapeHtml(order.cardKey || order.code)}', 'Antrean')">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
               <span>Ke Antrean</span>
             </button>
           ` : ''}
-          ${order.status === 'disetrika' ? `
-            <button type="button" class="btn-ticket-undo" title="Kembalikan ke pencucian ulang"
-              onclick="confirmRevertOrderStatus('${escapeHtml(order.code)}', 'Dicuci')">
+          ${order.status === 'disetrika' ? (() => {
+            const isIronOnlyCard = (order.workflowMode === 'iron_only');
+            const undoTarget = isIronOnlyCard ? 'Antrean' : 'Dicuci';
+            const undoLabel = isIronOnlyCard ? 'Ke Antrean' : 'Ke Cuci';
+            const undoTitle = isIronOnlyCard ? 'Kembalikan ke antrean setrika' : 'Kembalikan ke pencucian ulang';
+            return `
+            <button type="button" class="btn-ticket-undo" title="${undoTitle}"
+              onclick="confirmRevertOrderStatus('${escapeHtml(order.cardKey || order.code)}', '${undoTarget}')">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
-              <span>Ke Cuci</span>
+              <span>${undoLabel}</span>
             </button>
-          ` : ''}
+          `;
+          })() : ''}
           <button type="button" class="btn-ticket-main ${flow.btnVariant}"
-            onclick="${flow.isFinish ? `openSelesaiPilihRakModal('${escapeHtml(order.code)}')` : `advanceOrderStatus('${escapeHtml(order.code)}', '${flow.nextStatus}')`}">
+            ${(order.status === 'diterima' && !isLabelPrinted(order.cardKey || order.code)) ? 'disabled style="opacity:0.45;cursor:not-allowed;" title="Cetak label terlebih dahulu"' : ''}
+            onclick="${flow.isFinish ? `openSelesaiPilihRakModal('${escapeHtml(order.cardKey || order.code)}')` : `advanceOrderStatus('${escapeHtml(order.cardKey || order.code)}', '${flow.nextStatus}')`}">
             <span>${flow.actionBtnText}</span>
             ${flow.isFinish ? getCleanSvg('check', 14) : getCleanSvg('arrow', 14)}
           </button>
           <button type="button" class="btn-ticket-circle" title="Cetak label cucian"
             aria-label="Cetak label cucian ${escapeHtml(order.code)}"
-            onclick="previewThermalLabel('${escapeHtml(order.code)}')">
+            onclick="previewThermalLabel('${escapeHtml(order.code)}', '${escapeHtml(order.cardKey || order.code)}')">
             ${getCleanSvg('tag', 16)}
           </button>
         </div>
@@ -710,26 +770,30 @@ function tickSlaCountdowns() {
 /* ========================================================================
    WORKFLOW ACTIONS: ADVANCE & TOAST ROLLBACK WITH DB AJAX PERSISTENCE
    ======================================================================== */
-function advanceOrderStatus(code, nextStatus) {
-  const order = STATE.orders.find(o => o.code === code);
+function advanceOrderStatus(cardKey, nextStatus) {
+  const order = STATE.orders.find(o => o.cardKey === cardKey || o.code === cardKey);
   if (!order) return;
 
   const prevStatus = order.status;
   order.status = nextStatus;
 
   STATE.lastActionRollback = {
-    code,
+    code: order.code,
+    cardKey: order.cardKey,
+    idDetail: order.idDetail || '',
     prevStatus
   };
 
   renderFeed();
-  showToast(`Pesanan ${code} dipindahkan ke ${nextStatus}.`, true);
+  showToast(`${order.serviceName} (${order.code}) dipindahkan ke ${nextStatus}.`, true);
 
-  // Kirim AJAX ke ProduksiController
+  // Kirim AJAX ke ProduksiController (independen per item layanan)
   const fd = new FormData();
   fd.append('ajax', '1');
-  fd.append('id_pesanan', code);
+  fd.append('id_pesanan', order.code);
+  if (order.idDetail) fd.append('id_detail', order.idDetail);
   fd.append('current_status', prevStatus);
+  fd.append('next_status', nextStatus);
 
   fetch('<?= \App\Core\Helper::url("produksi", ["action" => "advance"]) ?>', {
     method: 'POST',
@@ -743,8 +807,8 @@ function advanceOrderStatus(code, nextStatus) {
   });
 }
 
-function confirmRevertOrderStatus(code, targetStatus) {
-  const order = STATE.orders.find(o => o.code === code);
+function confirmRevertOrderStatus(cardKey, targetStatus) {
+  const order = STATE.orders.find(o => o.cardKey === cardKey || o.code === cardKey);
   if (!order) return;
 
   const targetLabel = (targetStatus === 'Antrean' || targetStatus === 'diterima') ? 'Antrean Cuci' : (targetStatus === 'Dicuci' ? 'Pencucian Ulang' : targetStatus);
@@ -753,31 +817,32 @@ function confirmRevertOrderStatus(code, targetStatus) {
   if (window.AquaModal && typeof window.AquaModal.confirm === 'function') {
     window.AquaModal.confirm({
       title: `Kembalikan ke ${targetLabel}?`,
-      badge: `${code} • ${order.customer || 'Pelanggan'} (${currentLabel})`,
-      message: `Status cucian akan diundurkan kembali ke tahap <strong>${targetLabel}</strong>. Catatan pengunduran akan disimpan secara rapi di riwayat pengerjaan.`,
+      badge: `${order.code} • ${order.serviceName} (${currentLabel})`,
+      message: `Status layanan <strong>${order.serviceName}</strong> akan diundurkan kembali ke tahap <strong>${targetLabel}</strong>.`,
       confirmText: `Ya, Undur ke ${targetLabel}`,
       cancelText: 'Batal',
       onConfirm: () => {
-        executeRevertOrderStatus(code, targetStatus);
+        executeRevertOrderStatus(order.cardKey || order.code, targetStatus);
       }
     });
   } else {
-    executeRevertOrderStatus(code, targetStatus);
+    executeRevertOrderStatus(order.cardKey || order.code, targetStatus);
   }
 }
 
-function executeRevertOrderStatus(code, targetStatus) {
-  const order = STATE.orders.find(o => o.code === code);
+function executeRevertOrderStatus(cardKey, targetStatus) {
+  const order = STATE.orders.find(o => o.cardKey === cardKey || o.code === cardKey);
   if (!order) return;
 
   const normTarget = (targetStatus === 'Antrean' || targetStatus === 'diterima') ? 'diterima' : targetStatus.toLowerCase();
   order.status = normTarget;
   renderFeed();
-  showToast(`Pesanan ${code} berhasil diundurkan ke ${targetStatus}.`, false);
+  showToast(`${order.serviceName} (${order.code}) berhasil diundurkan ke ${targetStatus}.`, false);
 
   const fd = new FormData();
   fd.append('ajax', '1');
-  fd.append('id_pesanan', code);
+  fd.append('id_pesanan', order.code);
+  if (order.idDetail) fd.append('id_detail', order.idDetail);
   fd.append('target_status', targetStatus);
   fd.append('catatan', `Pengunduran status ke ${targetStatus} oleh petugas`);
 
@@ -795,18 +860,19 @@ function executeRevertOrderStatus(code, targetStatus) {
 
 function rollbackLastAction() {
   if (!STATE.lastActionRollback) return;
-  const { code, prevStatus } = STATE.lastActionRollback;
-  const order = STATE.orders.find(o => o.code === code);
+  const { code, cardKey, idDetail, prevStatus } = STATE.lastActionRollback;
+  const order = (cardKey ? STATE.orders.find(o => o.cardKey === cardKey) : null) || STATE.orders.find(o => o.code === code);
   if (order) {
     order.status = prevStatus;
     STATE.lastActionRollback = null;
     renderFeed();
-    showToast(`Tindakan untuk ${code} telah dibatalkan.`);
+    showToast(`Tindakan untuk ${order.serviceName} (${code}) telah dibatalkan.`);
 
-    // Kirim AJAX revert ke server
+    // Kirim AJAX revert ke server (per item layanan)
     const fd = new FormData();
     fd.append('ajax', '1');
     fd.append('id_pesanan', code);
+    if (idDetail) fd.append('id_detail', idDetail);
     fd.append('target_status', prevStatus);
     fd.append('catatan', 'Pembatalan status pengerjaan via toast');
 
@@ -826,8 +892,8 @@ function rollbackLastAction() {
 /* ========================================================================
    MODAL: SELESAI & PILIH RAK (Bottom Sheet)
    ======================================================================== */
-function openSelesaiPilihRakModal(code) {
-  const order = STATE.orders.find(o => o.code === code);
+function openSelesaiPilihRakModal(cardKey) {
+  const order = STATE.orders.find(o => o.cardKey === cardKey || o.code === cardKey);
   if (!order) return;
 
   const presetRaks = [
@@ -882,7 +948,7 @@ function openSelesaiPilihRakModal(code) {
         </div>
         <div class="dialog-foot">
           <button type="button" class="btn btn-secondary" onclick="closeModal()">Batal</button>
-          <button type="button" class="btn btn-primary" onclick="confirmFinishOrder('${escapeHtml(order.code)}')">
+          <button type="button" class="btn btn-primary" onclick="confirmFinishOrder('${escapeHtml(order.cardKey || order.code)}')">
             ${getCleanSvg('check', 14)}
             <span>Simpan &amp; Masuk Rak</span>
           </button>
@@ -902,8 +968,8 @@ function selectRakPreset(rak) {
   if (input) input.value = rak;
 }
 
-function confirmFinishOrder(code) {
-  const order = STATE.orders.find(o => o.code === code);
+function confirmFinishOrder(cardKey) {
+  const order = STATE.orders.find(o => o.cardKey === cardKey || o.code === cardKey);
   if (!order) return;
 
   const input = document.getElementById('manual-rak-input');
@@ -915,19 +981,23 @@ function confirmFinishOrder(code) {
   order.completedAt = new Date().toISOString();
 
   STATE.lastActionRollback = {
-    code,
+    code: order.code,
+    cardKey: order.cardKey,
+    idDetail: order.idDetail || '',
     prevStatus
   };
 
   closeModal();
   renderFeed();
-  showToast(`Pesanan ${code} selesai & tersimpan di ${chosenRak}.`, true);
+  showToast(`${order.serviceName} (${order.code}) selesai & tersimpan di ${chosenRak}.`, true);
 
-  // Kirim AJAX status selesai & lokasi rak ke backend
+  // Kirim AJAX status selesai & lokasi rak ke backend (per item layanan)
   const fd = new FormData();
   fd.append('ajax', '1');
-  fd.append('id_pesanan', code);
-  fd.append('current_status', 'Disetrika');
+  fd.append('id_pesanan', order.code);
+  if (order.idDetail) fd.append('id_detail', order.idDetail);
+  fd.append('current_status', prevStatus);
+  fd.append('next_status', 'Siap Diambil');
   fd.append('lokasi_rak', chosenRak);
 
   fetch('<?= \App\Core\Helper::url("produksi", ["action" => "advance"]) ?>', {
@@ -945,12 +1015,36 @@ function confirmFinishOrder(code) {
 /* ========================================================================
    MODAL: PREVIEW & PRINT LABEL TERMAL (58x40mm)
    ======================================================================== */
-function previewThermalLabel(code) {
-  const order = STATE.orders.find(o => o.code === code) || STATE.orders[0];
+function getPrintedLabels() {
+  try {
+    return JSON.parse(localStorage.getItem('laundrygo_printed_labels') || '{}');
+  } catch (e) {
+    return {};
+  }
+}
+
+function isLabelPrinted(key) {
+  const map = getPrintedLabels();
+  return Boolean(map[key]);
+}
+
+function markLabelPrinted(key) {
+  try {
+    const map = getPrintedLabels();
+    map[key] = true;
+    localStorage.setItem('laundrygo_printed_labels', JSON.stringify(map));
+    renderFeed();
+  } catch (e) {}
+}
+
+function previewThermalLabel(code, cardKey) {
+  const order = (cardKey ? STATE.orders.find(o => o.cardKey === cardKey) : null)
+    || STATE.orders.find(o => o.code === code)
+    || STATE.orders[0];
   if (!order) return;
 
   const isExpress = !!order.isKilat;
-  const statusText = (order.status === 'selesai' || order.status === 'diambil') ? 'SIAP AMBIL' : 'PROSES';
+  const statusText = getLabelStatusText(order.status);
 
   const sandbox = document.getElementById('modal-sandbox');
   sandbox.innerHTML = `
@@ -968,19 +1062,19 @@ function previewThermalLabel(code) {
           <div class="modern-thermal-label" id="thermal-label-content">
             <div class="label-brand-row">
               <span class="label-brand-name">LaundryGo • Adi Laundry</span>
-              <span class="label-date-mini">${getLabelDateMini()}</span>
+              <span class="label-date-mini">${getLabelDateMini(order.createdAt)}</span>
             </div>
             <div class="label-code-row">
               <span class="label-code-text">${escapeHtml(order.code)}</span>
             </div>
             <div>
               <span class="label-priority-pill ${isExpress ? 'is-kilat' : 'is-reguler'}">
-                ${isExpress ? '⚡ KILAT' : '⏱ REGULER'}
+                ${isExpress ? 'KILAT EXPRESS' : 'REGULER'}
               </span>
             </div>
             <div class="label-info-name">${escapeHtml(order.customerName)}</div>
-            <div class="label-info-service">${escapeHtml(order.serviceName)} • ${order.weight} ${order.unit}</div>
-            ${order.notes && order.notes.length ? order.notes.map(n => `<div class="label-info-row is-warning">⚠️ ${escapeHtml(n)}</div>`).join('') : ''}
+            <div class="label-info-service">${escapeHtml(order.serviceName)} • ${order.weight} ${escapeHtml(getUnitDisplay(order))}</div>
+            ${order.notes && order.notes.length ? order.notes.map(n => `<div class="label-info-row is-warning">Catatan: ${escapeHtml(n)}</div>`).join('') : ''}
             <div class="label-footer-row">
               <span>STATUS: ${statusText}</span>
               <span>RAK: ${escapeHtml(order.rackLocation || '—')}</span>
@@ -989,7 +1083,7 @@ function previewThermalLabel(code) {
         </div>
         <div class="dialog-foot">
           <button type="button" class="btn btn-secondary" onclick="closeModal()">Tutup</button>
-          <button type="button" class="btn btn-primary" onclick="printLabelDirect()">
+          <button type="button" class="btn btn-primary" onclick="printLabelDirect('${escapeHtml(order.cardKey || order.code)}')">
             ${getCleanSvg('printer', 14)}
             <span>Cetak Label</span>
           </button>
@@ -999,11 +1093,19 @@ function previewThermalLabel(code) {
   `;
 }
 
-function printLabelDirect() {
-  const content = document.getElementById('thermal-label-content').innerHTML;
+function printLabelDirect(cardKey) {
+  const el = document.getElementById('thermal-label-content');
   const printArea = document.getElementById('print-sandbox');
-  printArea.innerHTML = `<div class="modern-thermal-label">${content}</div>`;
-  window.print();
+  const labelHtml = el ? `<div class="modern-thermal-label">${el.innerHTML}</div>` : '';
+  if (cardKey) {
+    markLabelPrinted(cardKey);
+  }
+  closeModal();
+  if (printArea && labelHtml) {
+    printArea.innerHTML = labelHtml;
+    window.print();
+    printArea.innerHTML = '';
+  }
 }
 
 /* ========================================================================
@@ -1053,26 +1155,53 @@ function submitEditProfile() {
   const pwdConfirm = document.getElementById('edit-profile-pwd-confirm');
 
   const newName = nameInput ? nameInput.value.trim() : '';
-  if (!newName) {
-    showToast('Nama petugas tidak boleh kosong');
+  const newPwd = pwdInput ? pwdInput.value : '';
+  const confirmPwd = pwdConfirm ? pwdConfirm.value : '';
+
+  if (newName.length < 2) {
+    showToast('Nama petugas minimal 2 karakter');
     return;
   }
 
-  if (pwdInput && pwdInput.value) {
-    if (pwdInput.value.length < 6) {
+  if (newPwd) {
+    if (newPwd.length < 6) {
       showToast('Kata sandi baru minimal 6 karakter');
       return;
     }
-    if (pwdInput.value !== (pwdConfirm ? pwdConfirm.value : '')) {
+    if (newPwd !== confirmPwd) {
       showToast('Konfirmasi kata sandi tidak cocok');
       return;
     }
   }
 
-  STATE.currentUser.name = newName;
-  updateUserHeader();
-  closeModal();
-  showToast('Profil berhasil diperbarui!');
+  fetch('<?= \App\Core\Helper::url('profil', ['action' => 'update_petugas']) ?>', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest'
+    },
+    body: JSON.stringify({
+      nama_anggota: newName,
+      new_password: newPwd,
+      confirm_password: confirmPwd
+    })
+  })
+  .then(async (r) => {
+    const res = await r.json().catch(() => ({}));
+    if (!r.ok || res.success === false) {
+      throw new Error(res.message || 'Gagal menyimpan profil.');
+    }
+    return res;
+  })
+  .then(res => {
+    STATE.currentUser.name = res.name || newName;
+    updateUserHeader();
+    closeModal();
+    showToast(res.message || 'Profil berhasil disimpan ke database!');
+  })
+  .catch(err => {
+    showToast(err.message || 'Gagal menyimpan profil.');
+  });
 }
 
 /* ========================================================================

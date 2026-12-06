@@ -52,9 +52,9 @@ class PenggunaController {
             Helper::redirect(Helper::url('pengguna'));
         }
 
-        // Cek username duplikat
-        if (Anggota::findByUsername($username)) {
-            Helper::setFlash('error', "Username '{$username}' sudah digunakan.");
+        // Cek username duplikat (termasuk akun yang dinonaktifkan agar tidak tabrakan UNIQUE DB)
+        if (Anggota::findByUsernameAny($username)) {
+            Helper::setFlash('error', "Username '{$username}' sudah digunakan oleh akun lain.");
             Helper::redirect(Helper::url('pengguna'));
         }
 
@@ -106,8 +106,8 @@ class PenggunaController {
             Helper::redirect(Helper::url('pengguna'));
         }
 
-        // Cek duplikasi username pada pengguna lain
-        $existingUser = Anggota::findByUsername($username);
+        // Cek duplikasi username pada pengguna lain (termasuk akun nonaktif)
+        $existingUser = Anggota::findByUsernameAny($username);
         if ($existingUser && $existingUser['id_anggota'] !== $id) {
             Helper::setFlash('error', "Username '{$username}' sudah digunakan oleh akun lain.");
             Helper::redirect(Helper::url('pengguna'));

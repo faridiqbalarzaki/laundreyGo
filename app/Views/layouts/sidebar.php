@@ -16,7 +16,7 @@ if (count($words) >= 2) {
 }
 
 // Role subtitle label
-$roleTitle = $isAdmin ? 'Pemilik Gerai' : ($isKasir ? 'Kasir Meja Depan' : ($user['nama_role'] ?? 'Staf Operasional'));
+$roleTitle = $isAdmin ? 'Owner' : ($isKasir ? 'Kasir Meja Depan' : ($user['nama_role'] ?? 'Staf Operasional'));
 ?>
 <aside class="app-sidebar <?= (!empty($_GET['collapsed'])) ? 'is-collapsed' : '' ?>" id="appSidebar">
     <!-- Tombol Collapse / Expand -->

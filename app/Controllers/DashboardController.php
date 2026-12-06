@@ -12,16 +12,66 @@ class DashboardController {
     public function index(): void {
         Auth::requireLogin();
 
-        // Petugas diarahkan ke lantai produksi
+        // Petugas diarahkan ke lantai produksi, Kasir diarahkan ke Kasir POS
         if (Auth::isPetugas()) {
             Helper::redirect(Helper::url('produksi'));
+        }
+        if (Auth::isKasir()) {
+            Helper::redirect(Helper::url('pos'));
+        }
+
+        $period = $_GET['period'] ?? 'hari';
+        if (!in_array($period, ['hari', 'minggu', 'bulan'], true)) {
+            $period = 'hari';
+        }
+
+        if ($period === 'minggu') {
+            $startDate = date('Y-m-d', strtotime('-6 days'));
+            $endDate = date('Y-m-d');
+            $prevStart = date('Y-m-d', strtotime('-13 days'));
+            $prevEnd = date('Y-m-d', strtotime('-7 days'));
+            $periodLabel = '7 hari terakhir';
+            $compareLabel = 'vs 7 hari lalu';
+        } elseif ($period === 'bulan') {
+            $startDate = date('Y-m-01');
+            $endDate = date('Y-m-d');
+            $prevStart = date('Y-m-01', strtotime('first day of last month'));
+            $prevEnd = date('Y-m-t', strtotime('last day of last month'));
+            $periodLabel = 'Bulan ini';
+            $compareLabel = 'vs bulan lalu';
+        } else {
+            $startDate = date('Y-m-d');
+            $endDate = date('Y-m-d');
+            $prevStart = date('Y-m-d', strtotime('-1 day'));
+            $prevEnd = date('Y-m-d', strtotime('-1 day'));
+            $periodLabel = 'Hari ini';
+            $compareLabel = 'vs kemarin';
         }
 
         $metrics = Pesanan::getMetrics();
         $chartData = Pesanan::getChart14Days();
         $recentOrders = Pesanan::all(null, null, 4);
 
-        // Stage counts
+        // Omzet & jumlah transaksi lunas pada periode aktif
+        $sqlOmzetNow = "SELECT COALESCE(SUM(jumlah_bayar - uang_kembalian), 0) AS total, COUNT(id_pembayaran) AS trx
+                        FROM pembayaran
+                        WHERE DATE(tanggal_pembayaran) BETWEEN :s AND :e";
+        $omzetNowRow = Database::fetch($sqlOmzetNow, ['s' => $startDate, 'e' => $endDate]);
+        $omzet = (float)($omzetNowRow['total'] ?? 0);
+        $paidTrxCount = (int)($omzetNowRow['trx'] ?? 0);
+
+        // Omzet periode pembanding sebelumnya
+        $omzetPrevRow = Database::fetch($sqlOmzetNow, ['s' => $prevStart, 'e' => $prevEnd]);
+        $omzetPrev = (float)($omzetPrevRow['total'] ?? 0);
+
+        $growthPercent = null;
+        if ($omzetPrev > 0) {
+            $growthPercent = round((($omzet - $omzetPrev) / $omzetPrev) * 100, 1);
+        } elseif ($omzet > 0) {
+            $growthPercent = 100.0;
+        }
+
+        // Stage counts (real-time antrean aktif)
         $sqlStages = "SELECT status_cucian, COUNT(*) AS total FROM pesanan WHERE status_cucian IN ('Antrean', 'Dicuci', 'Disetrika') GROUP BY status_cucian";
         $resStages = Database::query($sqlStages);
         $stageCounts = ['Antrean' => 0, 'Dicuci' => 0, 'Disetrika' => 0];
@@ -34,35 +84,39 @@ class DashboardController {
         $racks = Database::query($sqlRacks);
         $readyRacks = array_column($racks, 'lokasi_rak');
 
-        // Total orders count
+        // Total orders count (sesuai periode atau keseluruhan)
         $sqlTotalOrders = "SELECT COUNT(*) as total FROM pesanan";
         $totalOrdersCount = (int)(Database::fetch($sqlTotalOrders)['total'] ?? 0);
 
-        // Expense today
-        $sqlExpToday = "SELECT COALESCE(SUM(jumlah), 0) AS total FROM pengeluaran WHERE tanggal_pengeluaran = CURRENT_DATE";
-        $expToday = (float)(Database::fetch($sqlExpToday)['total'] ?? 0);
+        // Jumlah cucian Siap Diambil yang benar-benar belum dikabari WA (< 24 jam)
+        $sqlUnnotifiedWa = "SELECT COUNT(*) AS total
+                            FROM pesanan
+                            WHERE status_cucian = 'Siap Diambil'
+                              AND (wa_notified_at IS NULL OR wa_notified_at <= CURRENT_TIMESTAMP - INTERVAL '24 hours')";
+        $unnotifiedWaCount = (int)(Database::fetch($sqlUnnotifiedWa)['total'] ?? 0);
 
-        // Unpaid counts
+        // Pengeluaran pada periode aktif
+        $sqlExpPeriod = "SELECT COALESCE(SUM(jumlah), 0) AS total
+                         FROM pengeluaran
+                         WHERE DATE(tanggal_pengeluaran) BETWEEN :s AND :e";
+        $expToday = (float)(Database::fetch($sqlExpPeriod, ['s' => $startDate, 'e' => $endDate])['total'] ?? 0);
+
+        // Unpaid counts (real-time piutang aktif)
         $sqlUnpaid = "SELECT COUNT(*) as total_count, COALESCE(SUM(total_harga), 0) as total_nominal FROM pesanan WHERE status_pembayaran = 'Belum Lunas' AND status_cucian != 'Dibatalkan'";
         $unpaidInfo = Database::fetch($sqlUnpaid);
         $unpaidCount = (int)($unpaidInfo['total_count'] ?? 0);
         $unpaidTotal = (float)($unpaidInfo['total_nominal'] ?? 0);
 
         // Dynamic Calculations
-        $omzet = (float)($metrics['omzet_today'] ?? 0);
         $netProfit = $omzet - $expToday;
         $cashEfficiency = $omzet > 0 ? max(0, min(100, round(($netProfit / $omzet) * 100))) : ($expToday > 0 ? 0 : 100);
 
-        $activeTotal = (int)($metrics['total_aktif'] ?? 0);
-        $readyTotal = (int)($metrics['total_siap'] ?? 0);
-        $completedRatio = ($activeTotal + $readyTotal) > 0 ? round(($readyTotal / ($activeTotal + $readyTotal)) * 100) : 100;
-
-        // Payment method distribution today (Tunai vs Digital)
+        // Payment method distribution pada periode aktif (Tunai vs Digital)
         $sqlPaymentDist = "SELECT mp.nama_metode, COALESCE(SUM(pb.jumlah_bayar - pb.uang_kembalian), 0) AS total
                            FROM metode_pembayaran mp
-                           LEFT JOIN pembayaran pb ON mp.id_metode = pb.id_metode AND DATE(pb.tanggal_pembayaran) = CURRENT_DATE
+                           LEFT JOIN pembayaran pb ON mp.id_metode = pb.id_metode AND DATE(pb.tanggal_pembayaran) BETWEEN :s AND :e
                            GROUP BY mp.id_metode, mp.nama_metode";
-        $paymentDist = Database::query($sqlPaymentDist);
+        $paymentDist = Database::query($sqlPaymentDist, ['s' => $startDate, 'e' => $endDate]);
         $cashTotal = 0;
         $allPayTotal = 0;
         foreach ($paymentDist as $pd) {
@@ -72,47 +126,31 @@ class DashboardController {
                 $cashTotal += $amt;
             }
         }
-        $cashPercent = $allPayTotal > 0 ? round(($cashTotal / $allPayTotal) * 100) : 100;
-
-        // Generate dynamic SVG sparkline coordinates (viewBox 0 0 300 70)
-        $maxSparkVal = 1;
-        foreach ($chartData as $cd) {
-            if ($cd['omset'] > $maxSparkVal) $maxSparkVal = $cd['omset'];
-        }
-        $polyPoints = [];
-        $stepX = 300 / max(1, count($chartData) - 1);
-        foreach (array_values($chartData) as $idx => $cd) {
-            $x = round($idx * $stepX, 1);
-            $ratio = $maxSparkVal > 0 ? ($cd['omset'] / $maxSparkVal) : 0;
-            $y = round(58 - ($ratio * 46), 1);
-            $polyPoints[] = "{$x},{$y}";
-        }
-        $sparkPolyline = implode(' ', $polyPoints);
-        $sparkPolygon = "0,70 " . $sparkPolyline . " 300,70";
-        $lastPointParts = explode(',', end($polyPoints));
-        $lastSparkX = $lastPointParts[0] ?? '300';
-        $lastSparkY = $lastPointParts[1] ?? '12';
+        $cashPercent = $allPayTotal > 0 ? round(($cashTotal / $allPayTotal) * 100) : 0;
 
         View::render('dashboard/index', [
             'title'             => 'Dashboard',
-            'subtitle'          => 'Ringkasan omset, antrean produksi, dan cucian selesai',
+            'subtitle'          => 'Ringkasan omset, antrean produksi, dan cucian siap diambil',
+            'period'            => $period,
+            'periodLabel'       => $periodLabel,
+            'compareLabel'      => $compareLabel,
             'metrics'           => $metrics,
+            'omzetPeriod'       => $omzet,
+            'paidTrxCount'      => $paidTrxCount,
+            'growthPercent'     => $growthPercent,
             'chartData'         => $chartData,
             'recentOrders'      => $recentOrders,
             'stageCounts'       => $stageCounts,
             'readyRacks'        => $readyRacks,
             'totalOrdersCount'  => $totalOrdersCount,
+            'unnotifiedWaCount' => $unnotifiedWaCount,
             'expToday'          => $expToday,
             'unpaidCount'       => $unpaidCount,
             'unpaidTotal'       => $unpaidTotal,
             'netProfit'         => $netProfit,
             'cashEfficiency'    => $cashEfficiency,
-            'completedRatio'    => $completedRatio,
             'cashPercent'       => $cashPercent,
-            'sparkPolyline'     => $sparkPolyline,
-            'sparkPolygon'      => $sparkPolygon,
-            'lastSparkX'        => $lastSparkX,
-            'lastSparkY'        => $lastSparkY
+            'hasPeriodPayment'  => $allPayTotal > 0,
         ]);
     }
 }

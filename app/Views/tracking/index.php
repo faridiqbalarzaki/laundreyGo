@@ -65,35 +65,132 @@
                 <?php endif; ?>
 
                 <?php if (!empty($order)):
-                    $stepDefs = [
-                        ['label' => 'Diterima', 'statuses' => ['Antrean']],
-                        ['label' => 'Dicuci',   'statuses' => ['Dicuci', 'Disetrika']],
-                        ['label' => 'Selesai',  'statuses' => ['Siap Diambil']],
-                        ['label' => 'Diambil',  'statuses' => ['Selesai']],
-                    ];
-                    $currentStep = 0;
-                    foreach ($stepDefs as $idx => $def) {
-                        if (in_array($order['status_cucian'], $def['statuses'], true)) {
-                            $currentStep = $idx;
-                            break;
+                    $items = $order['items'] ?? [];
+                    $timeline = $order['timeline'] ?? [];
+                    $totalItemCount = count($items);
+                    $doneItemCount = 0;
+                    $inProgressItemCount = 0;
+                    foreach ($items as $it) {
+                        $st = $it['status_item'] ?? $order['status_cucian'] ?? 'Antrean';
+                        if (in_array($st, ['Siap Diambil', 'Selesai', 'Sudah Diambil'], true)) {
+                            $doneItemCount++;
+                        } elseif (in_array($st, ['Dicuci', 'Disetrika'], true)) {
+                            $inProgressItemCount++;
                         }
                     }
 
-                    $statusPillClass = [
-                        'Antrean'      => 'is-antrean',
-                        'Dicuci'       => 'is-dicuci',
-                        'Disetrika'    => 'is-disetrika',
-                        'Siap Diambil' => 'is-siap',
-                        'Selesai'      => 'is-selesai',
-                    ][$order['status_cucian']] ?? 'is-disetrika';
+                    $stepDefs = [
+                        ['label' => 'Diterima',     'statuses' => ['Antrean']],
+                        ['label' => 'Diproses',     'statuses' => ['Dicuci', 'Disetrika']],
+                        ['label' => 'Siap Diambil', 'statuses' => ['Siap Diambil']],
+                        ['label' => 'Diambil',      'statuses' => ['Selesai', 'Sudah Diambil']],
+                    ];
 
-                    $items = $order['items'] ?? [];
+                    $orderStatus = $order['status_cucian'] ?? 'Antrean';
+                    if (in_array($orderStatus, ['Selesai', 'Sudah Diambil'], true)) {
+                        $currentStep = 3;
+                    } elseif ($orderStatus === 'Siap Diambil' || ($totalItemCount > 0 && $doneItemCount === $totalItemCount)) {
+                        $currentStep = 2;
+                    } elseif ($inProgressItemCount > 0 || $doneItemCount > 0 || in_array($orderStatus, ['Dicuci', 'Disetrika'], true)) {
+                        $currentStep = 1;
+                    } else {
+                        $currentStep = 0;
+                    }
+
+                    $stepTimes = ['-', '-', '-', '-'];
+                    // Step 0: Diterima
+                    $t0 = null;
+                    foreach ($timeline as $tl) {
+                        if (($tl['status'] ?? '') === 'Antrean' && !empty($tl['waktu_status'])) {
+                            $t0 = $tl['waktu_status'];
+                            break;
+                        }
+                    }
+                    if (!$t0 && !empty($order['tanggal_masuk'])) $t0 = $order['tanggal_masuk'];
+                    $stepTimes[0] = $t0 ? date('d M, H:i', strtotime($t0)) : '-';
+
+                    // Step 1: Diproses (hanya jika sudah mencapai tahap Diproses)
+                    if ($currentStep >= 1) {
+                        $t1 = null;
+                        foreach ($timeline as $tl) {
+                            if (in_array($tl['status'] ?? '', ['Dicuci', 'Disetrika', 'Siap Diambil'], true) && !empty($tl['waktu_status'])) {
+                                $t1 = $tl['waktu_status'];
+                                break;
+                            }
+                        }
+                        $stepTimes[1] = $t1 ? date('d M, H:i', strtotime($t1)) : '-';
+                    }
+
+                    // Step 2: Siap Diambil (waktu tampil hanya jika SEMUA layanan sudah siap; jika parsial tampilkan X/Y siap)
+                    if ($currentStep >= 2) {
+                        $t2 = null;
+                        foreach ($timeline as $tl) {
+                            if (($tl['status'] ?? '') === 'Siap Diambil' && !empty($tl['waktu_status'])) {
+                                $t2 = $tl['waktu_status']; // ambil waktu terakhir saat seluruh item selesai
+                            }
+                        }
+                        $stepTimes[2] = $t2 ? date('d M, H:i', strtotime($t2)) : '-';
+                    } elseif ($doneItemCount > 0 && $totalItemCount > 1) {
+                        $stepTimes[2] = "{$doneItemCount}/{$totalItemCount} siap";
+                    }
+
+                    // Step 3: Diambil (hanya jika sudah diambil/selesai)
+                    if ($currentStep >= 3) {
+                        $t3 = null;
+                        foreach ($timeline as $tl) {
+                            if (in_array($tl['status'] ?? '', ['Selesai', 'Sudah Diambil'], true) && !empty($tl['waktu_status'])) {
+                                $t3 = $tl['waktu_status'];
+                            }
+                        }
+                        if (!$t3 && !empty($order['tanggal_keluar'])) $t3 = $order['tanggal_keluar'];
+                        $stepTimes[3] = $t3 ? date('d M, H:i', strtotime($t3)) : '-';
+                    }
+
+                    // Badge status utama yang konsisten dengan rincian per layanan
+                    if ($currentStep === 3) {
+                        $headerStatusLabel = 'Selesai';
+                        $statusPillClass = 'is-selesai';
+                    } elseif ($currentStep === 2) {
+                        $headerStatusLabel = 'Siap Diambil';
+                        $statusPillClass = 'is-siap';
+                    } elseif ($totalItemCount > 1 && $doneItemCount > 0 && $doneItemCount < $totalItemCount) {
+                        $headerStatusLabel = "Diproses ({$doneItemCount}/{$totalItemCount} Siap)";
+                        $statusPillClass = 'is-dicuci';
+                    } else {
+                        $headerStatusLabel = $orderStatus;
+                        $statusPillClass = [
+                            'Antrean'      => 'is-antrean',
+                            'Dicuci'       => 'is-dicuci',
+                            'Disetrika'    => 'is-disetrika',
+                            'Siap Diambil' => 'is-siap',
+                            'Selesai'      => 'is-selesai',
+                        ][$orderStatus] ?? 'is-dicuci';
+                    }
+
+                    // Ringkasan layanan & satuan campuran akurat (mis: 3 kg, 2 pcs)
                     $names = array_values(array_unique(array_column($items, 'nama_layanan')));
                     $layananLabel = $names ? implode(', ', $names) : 'Layanan Laundry';
-                    $totalQty = array_sum(array_map(fn($it) => (float)$it['jumlah'], $items));
-                    $satuan = $items[0]['satuan'] ?? 'kg';
-                    $qtyLabel = rtrim(rtrim(number_format($totalQty, 1, ',', '.'), '0'), ',');
-                    $layananBerat = $layananLabel . ' • ' . $qtyLabel . ' ' . $satuan;
+                    $unitTotals = [];
+                    foreach ($items as $it) {
+                        $u = \App\Core\ServiceIcon::formatUnit($it['satuan'] ?? 'kg');
+                        $unitTotals[$u] = ($unitTotals[$u] ?? 0) + (float)($it['jumlah'] ?? 0);
+                    }
+                    ksort($unitTotals);
+                    $unitParts = [];
+                    foreach ($unitTotals as $u => $qtySum) {
+                        $qtyFmt = rtrim(rtrim(number_format($qtySum, 1, ',', '.'), '0'), ',');
+                        $unitParts[] = "{$qtyFmt} {$u}";
+                    }
+                    $qtySummary = $unitParts ? implode(', ', $unitParts) : '1 kg';
+                    $layananBerat = $layananLabel . ' • ' . $qtySummary;
+
+                    if ($currentStep >= 2) {
+                        $rakDisplay = $order['lokasi_rak'] ?: 'Siap di Kasir';
+                    } elseif ($doneItemCount > 0 && !empty($order['lokasi_rak'])) {
+                        $rakDisplay = "{$order['lokasi_rak']} ({$doneItemCount}/{$totalItemCount} layanan siap)";
+                    } else {
+                        $rakDisplay = 'Dalam Proses Pengerjaan';
+                    }
 
                     $pembayaranLabel = htmlspecialchars($order['status_pembayaran'], ENT_QUOTES, 'UTF-8')
                         . ' • ' . \App\Core\Helper::rupiah($order['total_harga']);
@@ -101,7 +198,7 @@
                     <div class="tracking-result">
                         <div class="tracking-result-head">
                             <h2 class="tracking-result-code num-tabular"><?= htmlspecialchars($order['id_pesanan'], ENT_QUOTES, 'UTF-8') ?></h2>
-                            <span class="tracking-status <?= $statusPillClass ?>"><?= htmlspecialchars($order['status_cucian'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <span class="tracking-status <?= $statusPillClass ?>"><?= htmlspecialchars($headerStatusLabel, ENT_QUOTES, 'UTF-8') ?></span>
                         </div>
 
                         <ol class="tracking-steps" aria-label="Progres pengerjaan cucian">
@@ -111,9 +208,39 @@
                                 <li class="tracking-step <?= $state ?>" <?= $idx === $currentStep ? 'aria-current="step"' : '' ?>>
                                     <span class="tracking-step-dot" aria-hidden="true"></span>
                                     <span class="tracking-step-label"><?= htmlspecialchars($def['label'], ENT_QUOTES, 'UTF-8') ?></span>
+                                    <span class="tracking-step-time num-tabular" style="display: block; font-size: 0.65rem; color: var(--ink-muted); margin-top: 2px; font-weight: 500;"><?= htmlspecialchars($stepTimes[$idx] ?? '-', ENT_QUOTES, 'UTF-8') ?></span>
                                 </li>
                             <?php endforeach; ?>
                         </ol>
+
+                        <?php if (!empty($items)): ?>
+                            <div style="border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-subtle, #f8fafc);">
+                                <div style="font-size: 0.72rem; font-weight: 700; color: var(--ink-muted); margin-bottom: 6px;">Rincian Status per Layanan</div>
+                                <div style="display: flex; flex-direction: column; gap: 6px;">
+                                    <?php foreach ($items as $it):
+                                        $itStatus = $it['status_item'] ?? $order['status_cucian'] ?? 'Antrean';
+                                        $itPillClass = [
+                                            'Antrean'      => 'is-antrean',
+                                            'Dicuci'       => 'is-dicuci',
+                                            'Disetrika'    => 'is-disetrika',
+                                            'Siap Diambil' => 'is-siap',
+                                            'Selesai'      => 'is-selesai',
+                                        ][$itStatus] ?? 'is-antrean';
+                                        $itQtyFmt = rtrim(rtrim(number_format((float)$it['jumlah'], 1, ',', '.'), '0'), ',');
+                                    ?>
+                                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.78rem;">
+                                            <span style="font-weight: 600; color: var(--ink);">
+                                                <?= htmlspecialchars($it['nama_layanan'], ENT_QUOTES, 'UTF-8') ?>
+                                                <span class="num-tabular" style="font-weight: 500; color: var(--ink-muted);">&bull; <?= $itQtyFmt ?> <?= htmlspecialchars(\App\Core\ServiceIcon::formatUnit($it['satuan'] ?? 'kg'), ENT_QUOTES, 'UTF-8') ?></span>
+                                            </span>
+                                            <span class="tracking-status <?= $itPillClass ?>" style="font-size: 0.68rem; padding: 2px 8px;">
+                                                <?= htmlspecialchars($itStatus, ENT_QUOTES, 'UTF-8') ?>
+                                            </span>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        <?php endif; ?>
 
                         <dl class="tracking-info-grid">
                             <div>
@@ -126,7 +253,7 @@
                             </div>
                             <div>
                                 <dt>Lokasi Rak</dt>
-                                <dd><?= htmlspecialchars($order['lokasi_rak'] ?: 'Dalam Proses Pengerjaan', ENT_QUOTES, 'UTF-8') ?></dd>
+                                <dd><?= htmlspecialchars($rakDisplay, ENT_QUOTES, 'UTF-8') ?></dd>
                             </div>
                             <div>
                                 <dt>Pembayaran</dt>
@@ -137,7 +264,7 @@
                                 <dd class="num-tabular"><?= date('d M Y, H:i', strtotime($order['tanggal_masuk'])) ?> WIB</dd>
                             </div>
                             <div>
-                                <dt>Estimasi Waktu Selesai (SLA)</dt>
+                                <dt><?= ($currentStep === 3) ? 'Waktu Diambil Pelanggan' : 'Estimasi Waktu Selesai (SLA)' ?></dt>
                                 <dd class="num-tabular"><?= date('d M Y, H:i', strtotime($order['tanggal_keluar'])) ?> WIB</dd>
                             </div>
                         </dl>
@@ -198,7 +325,7 @@
 
         if (!val) {
             input.focus();
-            if (hint) hint.innerHTML = '<span style="color:#ef4444;font-weight:600;">⚠️ Masukkan nomor nota terlebih dahulu!</span>';
+            if (hint) hint.innerHTML = '<span style="color:#B91C1C;font-weight:600;">Masukkan nomor nota terlebih dahulu.</span>';
             if (wrap) wrap.classList.add('is-invalid');
             return false;
         }
@@ -206,7 +333,7 @@
         const isFullSuffix = /^[0-9]{6}-[0-9]{3,4}$/.test(val);
         const isShortOld = /^[0-9]{1,6}$/.test(val);
         if (!isFullSuffix && !isShortOld) {
-            if (hint) hint.innerHTML = `<span style="color:#ef4444;font-weight:600;">⚠️ Masukkan 9 digit angka nota (contoh: <strong>261114001</strong>)</span>`;
+            if (hint) hint.innerHTML = `<span style="color:#B91C1C;font-weight:600;">Masukkan 9 digit angka nota (contoh: <strong>261114001</strong>).</span>`;
             if (wrap) wrap.classList.add('is-invalid');
             input.focus();
             return false;

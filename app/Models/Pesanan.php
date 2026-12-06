@@ -15,6 +15,10 @@ class Pesanan {
                  WHERE dp.id_pesanan = ps.id_pesanan) AS daftar_layanan,
                 COALESCE((SELECT SUM(dp.jumlah) FROM detail_pesanan dp WHERE dp.id_pesanan = ps.id_pesanan), 1) AS total_berat,
                 COALESCE((SELECT l.satuan FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan LIMIT 1), 'kg') AS satuan,
+                (SELECT STRING_AGG(CONCAT(RTRIM(RTRIM(TO_CHAR(u.total_qty, 'FM999999990.00'), '0'), '.'), ' ', CASE WHEN LOWER(u.satuan) = 'm2' THEN 'm²' ELSE u.satuan END), ', ')
+                 FROM (SELECT l.satuan, SUM(dp.jumlah) AS total_qty FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan GROUP BY l.satuan ORDER BY l.satuan ASC) u) AS ringkasan_muatan,
+                COALESCE((SELECT JSON_AGG(JSON_BUILD_OBJECT('id_detail', dp.id_detail, 'nama_layanan', l.nama_layanan, 'jumlah', dp.jumlah, 'satuan', l.satuan, 'harga_satuan', dp.harga_satuan, 'ikon', l.ikon, 'status_item', COALESCE(dp.status_item, ps.status_cucian)) ORDER BY dp.id_detail ASC)
+                 FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan), '[]') AS items_json,
                 (SELECT mp.nama_metode FROM pembayaran pay JOIN metode_pembayaran mp ON pay.id_metode = mp.id_metode WHERE pay.id_pesanan = ps.id_pesanan ORDER BY pay.tanggal_pembayaran DESC LIMIT 1) AS metode_pembayaran
                 FROM pesanan ps
                 JOIN pelanggan p ON ps.id_pelanggan = p.id_pelanggan
@@ -133,8 +137,8 @@ class Pesanan {
             ]);
 
             // 2. Insert Detail Pesanan
-            $sqlDetail = "INSERT INTO detail_pesanan (id_detail, jumlah, harga_satuan, id_pesanan, id_layanan)
-                          VALUES (:id_det, :jml, :hrg, :id_pes, :id_lay)";
+            $sqlDetail = "INSERT INTO detail_pesanan (id_detail, jumlah, harga_satuan, id_pesanan, id_layanan, status_item)
+                          VALUES (:id_det, :jml, :hrg, :id_pes, :id_lay, 'Antrean')";
             $stmtDet = $pdo->prepare($sqlDetail);
 
             foreach ($itemsData as $item) {
@@ -220,6 +224,10 @@ class Pesanan {
             $stmt = $pdo->prepare($sql);
             $stmt->execute($params);
 
+            // Sinkronkan status_item pada detail_pesanan saat status pesanan diubah secara global
+            $stmtSyncItems = $pdo->prepare("UPDATE detail_pesanan SET status_item = :status WHERE id_pesanan = :id");
+            $stmtSyncItems->execute(['status' => $newStatus, 'id' => $id]);
+
             // Tambahkan ke riwayat_status
             $idRw = Helper::generateId('RW-', 'riwayat_status', 'id_riwayat', 3);
             $defaultNote = "Status diperbarui menjadi {$newStatus}";
@@ -236,6 +244,106 @@ class Pesanan {
                 'status'  => $newStatus,
                 'ket'     => $keterangan,
                 'pesanan' => $id,
+                'anggota' => $userId
+            ]);
+
+            $pdo->commit();
+            return true;
+        } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            return false;
+        }
+    }
+
+    /**
+     * Update status pengerjaan per item layanan (detail_pesanan.status_item)
+     * dan otomatis menghitung ulang status agregat pada tabel pesanan.
+     */
+    public static function updateItemStatus(string $idPesanan, string $idDetail, string $newStatus, ?string $userId = null, ?string $note = null, ?string $rak = null): bool {
+        $pdo = Database::getConnection();
+
+        try {
+            $pdo->beginTransaction();
+
+            // 1. Update status item layanan spesifik
+            $stmtItem = $pdo->prepare("UPDATE detail_pesanan SET status_item = :status WHERE id_detail = :id_detail AND id_pesanan = :id_pesanan");
+            $stmtItem->execute([
+                'status'     => $newStatus,
+                'id_detail'  => $idDetail,
+                'id_pesanan' => $idPesanan
+            ]);
+
+            // 2. Ambil nama layanan untuk catatan riwayat
+            $stmtSrv = $pdo->prepare("SELECT l.nama_layanan FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_detail = :id_detail");
+            $stmtSrv->execute(['id_detail' => $idDetail]);
+            $srvName = $stmtSrv->fetchColumn() ?: 'Layanan';
+
+            // 3. Hitung ulang status agregat pesanan berdasarkan semua item layanan
+            $stmtAll = $pdo->prepare("SELECT COALESCE(status_item, 'Antrean') AS st FROM detail_pesanan WHERE id_pesanan = :id_pesanan");
+            $stmtAll->execute(['id_pesanan' => $idPesanan]);
+            $statuses = $stmtAll->fetchAll(\PDO::FETCH_COLUMN);
+
+            $allDone = !empty($statuses);
+            $hasDone = false;
+            $hasDisetrika = false;
+            $hasDicuci = false;
+            foreach ($statuses as $st) {
+                if (in_array($st, ['Siap Diambil', 'Selesai', 'Sudah Diambil'], true)) {
+                    $hasDone = true;
+                } else {
+                    $allDone = false;
+                }
+                if ($st === 'Disetrika') $hasDisetrika = true;
+                if ($st === 'Dicuci') $hasDicuci = true;
+            }
+
+            if ($allDone) {
+                $aggStatus = 'Siap Diambil';
+            } elseif ($hasDisetrika) {
+                $aggStatus = 'Disetrika';
+            } elseif ($hasDicuci || $hasDone) {
+                $aggStatus = 'Dicuci';
+            } else {
+                $aggStatus = 'Antrean';
+            }
+
+            $updateRakSql = "";
+            $orderParams = [
+                'status' => $aggStatus,
+                'id'     => $idPesanan
+            ];
+            if ($rak !== null) {
+                if ($rak === '' || $rak === 'clear' || $rak === false) {
+                    // Jangan hapus lokasi rak jika masih ada layanan lain dalam nota yang sudah siap di rak
+                    if (!$hasDone) {
+                        $updateRakSql = ", lokasi_rak = NULL";
+                    }
+                } else {
+                    $updateRakSql = ", lokasi_rak = :rak";
+                    $orderParams['rak'] = $rak;
+                }
+            }
+
+            $stmtOrder = $pdo->prepare("UPDATE pesanan SET status_cucian = :status {$updateRakSql} WHERE id_pesanan = :id");
+            $stmtOrder->execute($orderParams);
+
+            // 4. Catat riwayat status
+            $idRw = Helper::generateId('RW-', 'riwayat_status', 'id_riwayat', 3);
+            $defaultNote = "{$srvName} diperbarui menjadi {$newStatus}";
+            if ($rak && $rak !== 'clear') {
+                $defaultNote .= " (Rak: {$rak})";
+            }
+            $keterangan = !empty($note) ? "{$srvName}: {$note}" : $defaultNote;
+
+            $stmtRw = $pdo->prepare("INSERT INTO riwayat_status (id_riwayat, status, waktu_status, keterangan, id_pesanan, id_anggota)
+                                     VALUES (:id, :status, CURRENT_TIMESTAMP, :ket, :pesanan, :anggota)");
+            $stmtRw->execute([
+                'id'      => $idRw,
+                'status'  => $newStatus,
+                'ket'     => $keterangan,
+                'pesanan' => $idPesanan,
                 'anggota' => $userId
             ]);
 
@@ -315,13 +423,22 @@ class Pesanan {
      */
     public static function getAntreanProduksi(): array {
         $sql = "SELECT ps.*, p.nama_pelanggan, p.no_telepon,
+                (SELECT STRING_AGG(l.nama_layanan, ', ')
+                 FROM detail_pesanan dp
+                 JOIN layanan l ON dp.id_layanan = l.id_layanan
+                 WHERE dp.id_pesanan = ps.id_pesanan) AS daftar_layanan,
                 (SELECT l.nama_layanan FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan LIMIT 1) AS nama_layanan,
                 COALESCE((SELECT SUM(dp.jumlah) FROM detail_pesanan dp WHERE dp.id_pesanan = ps.id_pesanan), 1) AS total_berat,
                 COALESCE((SELECT l.satuan FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan LIMIT 1), 'kg') AS satuan,
                 (SELECT STRING_AGG(CONCAT(l.nama_layanan, ' (', dp.jumlah, ' ', l.satuan, ')'), ', ')
                  FROM detail_pesanan dp 
                  JOIN layanan l ON dp.id_layanan = l.id_layanan 
-                 WHERE dp.id_pesanan = ps.id_pesanan) AS rincian_item
+                 WHERE dp.id_pesanan = ps.id_pesanan) AS rincian_item,
+                COALESCE((SELECT JSON_AGG(JSON_BUILD_OBJECT('id_detail', dp.id_detail, 'nama_layanan', l.nama_layanan, 'jumlah', dp.jumlah, 'satuan', l.satuan, 'harga_satuan', dp.harga_satuan, 'ikon', l.ikon, 'alur_pengerjaan', l.alur_pengerjaan, 'nama_kategori', kl.nama_kategori, 'status_item', COALESCE(dp.status_item, ps.status_cucian)) ORDER BY dp.id_detail ASC)
+                 FROM detail_pesanan dp
+                 JOIN layanan l ON dp.id_layanan = l.id_layanan
+                 LEFT JOIN kategori_layanan kl ON l.id_kategori = kl.id_kategori
+                 WHERE dp.id_pesanan = ps.id_pesanan), '[]') AS items_json
                 FROM pesanan ps
                 JOIN pelanggan p ON ps.id_pelanggan = p.id_pelanggan
                 WHERE ps.status_cucian IN ('Antrean', 'Dicuci', 'Disetrika')
@@ -350,7 +467,9 @@ class Pesanan {
                 (SELECT STRING_AGG(l.nama_layanan, ', ') FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan) AS daftar_layanan,
                 (SELECT l.nama_layanan FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan LIMIT 1) AS nama_layanan,
                 COALESCE((SELECT SUM(dp.jumlah) FROM detail_pesanan dp WHERE dp.id_pesanan = ps.id_pesanan), 1) AS total_berat,
-                COALESCE((SELECT l.satuan FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan LIMIT 1), 'kg') AS satuan
+                COALESCE((SELECT l.satuan FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan LIMIT 1), 'kg') AS satuan,
+                (SELECT STRING_AGG(CONCAT(RTRIM(RTRIM(TO_CHAR(u.total_qty, 'FM999999990.00'), '0'), '.'), ' ', CASE WHEN LOWER(u.satuan) = 'm2' THEN 'm²' ELSE u.satuan END), ', ')
+                 FROM (SELECT l.satuan, SUM(dp.jumlah) AS total_qty FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan GROUP BY l.satuan ORDER BY l.satuan ASC) u) AS ringkasan_muatan
                 FROM pesanan ps
                 JOIN pelanggan p ON ps.id_pelanggan = p.id_pelanggan
                 WHERE $statusCondition";
@@ -367,6 +486,23 @@ class Pesanan {
     }
 
     /**
+     * Mencatat timestamp notifikasi WhatsApp untuk pesanan Siap Diambil
+     * agar tombol Kabari WA otomatis hilang selama 24 jam dan muncul lagi jika belum diambil.
+     */
+    public static function markWaNotified(string $id): ?string {
+        try {
+            $pdo = Database::getConnection();
+            $stmt = $pdo->prepare("UPDATE pesanan SET wa_notified_at = CURRENT_TIMESTAMP WHERE id_pesanan = :id AND status_cucian = 'Siap Diambil' RETURNING wa_notified_at");
+            $stmt->execute(['id' => $id]);
+            $ts = $stmt->fetchColumn();
+            return $ts ? (string)$ts : null;
+        } catch (\Throwable $e) {
+            error_log('markWaNotified error: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
      * Menghitung total cucian yang saat ini aktif di rak menunggu diambil
      */
     public static function countSiapAmbil(): int {
@@ -374,27 +510,28 @@ class Pesanan {
             $sql = "SELECT COUNT(*) FROM pesanan WHERE status_cucian = 'Siap Diambil'";
             $pdo = Database::getConnection();
             return (int)$pdo->query($sql)->fetchColumn();
-        } catch (\Exception $e) {
-    error_log('SIMPAN PESANAN: ' . $e->getMessage());   // <-- baris baru ini
-    $pdo->rollBack();      // baris lama, biarkan
-    return false;          // baris lama, biarkan
-}
+        } catch (\Throwable $e) {
+            error_log('countSiapAmbil error: ' . $e->getMessage());
+            return 0;
+        }
     }
 
     /**
      * Mengambil notifikasi gerai real-time dari database
-     * Menampilkan pesanan prioritas kilat yang aktif dan cucian yang siap diambil
+     * Menampilkan pesanan prioritas kilat yang aktif dan cucian siap diambil
+     * yang belum dikabari WA dalam 24 jam terakhir.
      */
     public static function getStoreNotifications(int $limit = 8): array {
-        $sql = "SELECT ps.id_pesanan, ps.status_cucian, ps.status_pembayaran, ps.is_kilat, 
+        $sql = "SELECT ps.id_pesanan, ps.status_cucian, ps.status_pembayaran, ps.is_kilat,
                        ps.lokasi_rak, ps.tanggal_masuk, ps.tanggal_keluar, ps.total_harga,
+                       ps.wa_notified_at,
                        p.nama_pelanggan, p.no_telepon,
                        (SELECT l.nama_layanan FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan LIMIT 1) AS nama_layanan
                 FROM pesanan ps
                 JOIN pelanggan p ON ps.id_pelanggan = p.id_pelanggan
                 WHERE (ps.is_kilat IS TRUE AND ps.status_cucian IN ('Antrean', 'Dicuci', 'Disetrika'))
-                   OR (ps.status_cucian = 'Siap Diambil')
-                ORDER BY CASE WHEN ps.is_kilat IS TRUE THEN 1 ELSE 0 END DESC, 
+                   OR (ps.status_cucian = 'Siap Diambil' AND (ps.wa_notified_at IS NULL OR ps.wa_notified_at <= CURRENT_TIMESTAMP - INTERVAL '24 hours'))
+                ORDER BY CASE WHEN ps.is_kilat IS TRUE THEN 1 ELSE 0 END DESC,
                          CASE WHEN ps.status_cucian = 'Siap Diambil' THEN 1 ELSE 2 END,
                          ps.tanggal_masuk DESC
                 LIMIT " . (int)$limit;

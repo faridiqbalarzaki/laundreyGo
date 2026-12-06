@@ -51,9 +51,20 @@
     return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
   }
 
+  function formatUnitLabel(unit) {
+    const u = String(unit || 'kg').trim().toLowerCase();
+    return u === 'm2' ? 'm²' : (u || 'kg');
+  }
+
+  function parseOrderDate(dateStr) {
+    if (!dateStr) return new Date(NaN);
+    const normalized = String(dateStr).trim().replace(' ', 'T');
+    return new Date(normalized);
+  }
+
   function formatDateParts(dateStr) {
     if (!dateStr) return { date: '-', time: '-' };
-    const d = new Date(dateStr);
+    const d = parseOrderDate(dateStr);
     if (isNaN(d.getTime())) return { date: String(dateStr).split(' ')[0] || '-', time: String(dateStr).split(' ')[1] || '-' };
     const day = String(d.getDate()).padStart(2, '0');
     const mon = String(d.getMonth() + 1).padStart(2, '0');
@@ -64,6 +75,15 @@
       date: `${day}/${mon}/${yr}`,
       time: `${hr}:${mn}`
     };
+  }
+
+  function getStatusDisplayText(status) {
+    const s = String(status || '').toLowerCase();
+    if (s === 'diterima' || s === 'antrean') return 'ANTREAN';
+    if (s === 'dicuci') return 'DICUCI';
+    if (s === 'disetrika') return 'DISETRIKA';
+    if (s === 'selesai' || s === 'diambil' || s === 'sudah diambil' || s === 'siap diambil') return 'SIAP DIAMBIL';
+    return s ? s.toUpperCase() : 'ANTREAN';
   }
 
   // --- 2. DATA CONSTANTS & STATE ---
@@ -92,9 +112,11 @@
       paymentMethod: o.metode_pembayaran || o.paymentMethod || 'Tunai',
       subtotal: parseFloat(o.total_harga || o.subtotal || 0),
       isKilat: Boolean(o.is_kilat) || (o.daftar_layanan || '').toLowerCase().includes('kilat') || (o.serviceName || '').toLowerCase().includes('kilat'),
-      rackLocation: o.lokasi_rak || o.rackLocation || '',
+      rackLocation: o.lokasi_rak || o.rackLocation || o.rak || '',
       weight: parseFloat(o.total_berat || o.weight || 1),
       unit: o.satuan || o.unit || 'kg',
+      weightSummary: o.ringkasan_muatan || o.weightSummary || '',
+      items: Array.isArray(o.items) ? o.items : [],
       notes: o.catatan ? [o.catatan] : (o.notes || [])
     })),
     services: rawServices,
@@ -170,9 +192,9 @@
         }
       }
 
-      // Date filter
+      // Date filter (menggunakan waktu lokal konsisten)
       if (f.datePreset !== 'semua') {
-        const d = new Date(o.createdAt);
+        const d = parseOrderDate(o.createdAt);
         const now = new Date();
         const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         if (f.datePreset === 'today') {
@@ -186,12 +208,12 @@
         }
       }
       if (f.dateFrom) {
-        const d = new Date(o.createdAt);
-        const fromD = new Date(f.dateFrom);
+        const d = parseOrderDate(o.createdAt);
+        const fromD = new Date(f.dateFrom + 'T00:00:00');
         if (d < fromD) return false;
       }
       if (f.dateTo) {
-        const d = new Date(o.createdAt);
+        const d = parseOrderDate(o.createdAt);
         const toD = new Date(f.dateTo + 'T23:59:59');
         if (d > toD) return false;
       }
@@ -207,13 +229,14 @@
         if (f.amountOp === 'gte' && !(o.subtotal >= amountVal)) return false;
       }
 
-      // Search query
+      // Search query (nota, pelanggan, no HP, layanan, dan lokasi rak)
       if (searchQ) {
         const codeHit = (o.code || '').toLowerCase().includes(searchQ);
         const nameHit = (o.customerName || '').toLowerCase().includes(searchQ);
-        const phoneHit = (o.customerPhone || '').includes(searchQ);
+        const phoneHit = (o.customerPhone || '').toLowerCase().includes(searchQ);
         const srvHit = (o.serviceName || '').toLowerCase().includes(searchQ);
-        if (!codeHit && !nameHit && !phoneHit && !srvHit) {
+        const rakHit = (o.rackLocation || '').toLowerCase().includes(searchQ);
+        if (!codeHit && !nameHit && !phoneHit && !srvHit && !rakHit) {
           return false;
         }
       }
@@ -676,8 +699,20 @@
               </div>
               ${dashLine}
               <div>
-                <strong>${escapeHtml(order.serviceName)}</strong><br>
-                ${order.weight} ${escapeHtml(order.unit)} &times; ${formatRp(order.weight > 0 ? Math.round(order.subtotal / order.weight) : order.subtotal)} = ${formatRp(order.subtotal)}<br>
+                ${(order.items && order.items.length > 0) ? order.items.map(it => {
+                  const itQty = parseFloat(it.jumlah || 1);
+                  const itRate = parseFloat(it.harga_satuan || 0);
+                  const itSub = itQty * itRate;
+                  return `
+                  <div style="margin-bottom: 5px;">
+                    <strong>${escapeHtml(it.nama_layanan || 'Layanan')}</strong><br>
+                    ${itQty} ${escapeHtml(formatUnitLabel(it.satuan || 'kg'))} &times; ${formatRp(itRate)} = ${formatRp(itSub)}
+                  </div>
+                `;
+                }).join('') : `
+                  <strong>${escapeHtml(order.serviceName)}</strong><br>
+                  ${order.weightSummary ? escapeHtml(order.weightSummary) : `${order.weight} ${escapeHtml(order.unit)}`} = ${formatRp(order.subtotal)}<br>
+                `}
                 Estimasi : ${estLabel}
               </div>
               ${dashLine}
@@ -715,6 +750,8 @@
     const order = STATE.orders.find(o => o.code === code) || STATE.orders[0];
     if (!order) return;
 
+    const { date, time } = formatDateParts(order.createdAt);
+
     const modalHtml = `
       <div class="dialog-backdrop" onclick="window.ORDERS_APP.closeModal()">
         <div class="dialog-panel" style="max-width: 380px;" onclick="event.stopPropagation()">
@@ -729,7 +766,7 @@
             <div class="modern-thermal-label" id="thermal-sticker-content" style="background: #fff; border: 1.5px solid #0284C7; border-radius: 8px; padding: 12px 14px; font-family: 'Plus Jakarta Sans', sans-serif;">
               <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; margin-bottom: 8px;">
                 <span style="font-size: 0.68rem; font-weight: 800; color: #0284C7;">LAUNDRYGO \u2022 ADI LAUNDRY</span>
-                <span style="font-size: 0.65rem; color: #64748B;">${formatDateParts(order.createdAt).date}</span>
+                <span style="font-size: 0.65rem; color: #64748B;">${date} \u2022 ${time}</span>
               </div>
               <div style="font-size: 1.3rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: #0F172A; margin-bottom: 6px;">
                 ${escapeHtml(order.code)}
@@ -740,11 +777,11 @@
                 </span>
               </div>
               <div style="font-size: 0.88rem; font-weight: 800; color: #0F172A;">${escapeHtml(order.customerName)}</div>
-              <div style="font-size: 0.75rem; color: #475569; margin-bottom: 4px;">${escapeHtml(order.serviceName)} \u2022 ${order.weight} ${escapeHtml(order.unit)}</div>
+              <div style="font-size: 0.75rem; color: #475569; margin-bottom: 4px;">${escapeHtml(order.serviceName)} \u2022 ${escapeHtml(order.weightSummary || (order.weight + ' ' + formatUnitLabel(order.unit)))}</div>
 
               <div style="display: flex; justify-content: space-between; margin-top: 8px; padding-top: 6px; border-top: 1px dashed #CBD5E1; font-size: 0.7rem; font-weight: 700; color: #64748B;">
-                <span>STATUS: ${escapeHtml(order.status.toUpperCase())}</span>
-                <span>RAK: ${escapeHtml(order.rackLocation || 'A1')}</span>
+                <span>STATUS: ${escapeHtml(getStatusDisplayText(order.status))}</span>
+                <span>RAK: ${escapeHtml(order.rackLocation || '\u2014')}</span>
               </div>
             </div>
           </div>
@@ -760,36 +797,202 @@
     openModal(modalHtml);
   }
 
-  // --- 7. EXPORT CSV ---
-  function exportOrdersCsv() {
-    const filtered = getFilteredOrders();
-    const rows = [
-      ['Nomor Nota', 'Tanggal', 'Pelanggan', 'No HP', 'Layanan', 'Status', 'Pembayaran', 'Total']
-    ];
-    filtered.forEach(o => {
-      rows.push([
-        o.code,
-        o.createdAt,
-        o.customerName,
-        o.customerPhone,
-        o.serviceName,
-        o.status,
-        o.isPaid ? 'Lunas' : 'Belum Lunas',
-        o.subtotal
-      ]);
-    });
-    const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(e => e.map(i => `"${String(i).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Daftar_Pesanan_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+  // --- 7. EXPORT EXCEL NATIVE (.xlsx) RAPI OTOMATIS ---
+  function getStatusDisplayLabel(rawStatus) {
+    const rawSt = String(rawStatus || 'antrean').toLowerCase();
+    if (rawSt.includes('cuci')) return 'Dicuci';
+    if (rawSt.includes('setrika')) return 'Disetrika';
+    if (rawSt.includes('siap')) return 'Siap Diambil';
+    if (rawSt.includes('selesai') || rawSt.includes('ambil')) return 'Selesai';
+    if (rawSt.includes('batal')) return 'Dibatalkan';
+    return 'Antrean';
   }
 
-  // --- 8. REACTIVE RE-RENDER ENGINE ---
-  function updateOrdersTableInPlace() {
+  function exportOrdersExcel() {
+    const filtered = getFilteredOrders();
+    const selectedSet = new Set(STATE.selectedOrders);
+    const selectedItems = filtered.filter(o => selectedSet.has(o.code));
+    const exportItems = selectedItems.length > 0 ? selectedItems : filtered;
+
+    if (exportItems.length === 0) {
+      if (typeof showToast === 'function') {
+        showToast('Tidak ada data pesanan yang sesuai filter untuk diekspor.', 'warning', 'Data Kosong');
+      }
+      return;
+    }
+
+    const now = new Date();
+    const pad2 = n => String(n).padStart(2, '0');
+    const dateStamp = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+    const exportTimeLabel = `${pad2(now.getDate())}/${pad2(now.getMonth() + 1)}/${now.getFullYear()} ${pad2(now.getHours())}:${pad2(now.getMinutes())} WIB`;
+    const scopeText = selectedItems.length > 0
+      ? `${exportItems.length} pesanan dipilih`
+      : `${exportItems.length} pesanan (semua hasil filter)`;
+
+    let grandTotal = 0;
+    const dataRows = exportItems.map((o, idx) => {
+      const { date, time } = formatDateParts(o.createdAt);
+      const subtotalNum = Math.round(Number(o.subtotal ?? o.total ?? 0));
+      grandTotal += subtotalNum;
+      const phoneStr = String(o.customerPhone || o.phone || '-').trim();
+      const muatanStr = o.weightSummary
+        ? String(o.weightSummary).replace(/\bm2\b/gi, 'm²')
+        : `${o.weight || 1} ${formatUnitLabel(o.unit || 'kg')}`;
+      const payLabel = o.isPaid ? 'Lunas' : 'Belum Lunas';
+      const payMethodLabel = o.isPaid ? (o.paymentMethod || 'Tunai') : '-';
+      const rakLabel = (o.lokasi_rak || o.rak || '').trim() || '-';
+
+      return [
+        { value: idx + 1, type: 'int', align: 'center' },
+        { value: o.code || '-', type: 'string', align: 'center' },
+        { value: `${date}, ${time}`, type: 'string', align: 'center' },
+        { value: o.customerName || o.customer || 'Pelanggan Umum', type: 'string' },
+        { value: phoneStr, type: 'string', align: 'center' },
+        { value: o.serviceName || o.service || '-', type: 'string' },
+        { value: muatanStr, type: 'string', align: 'center' },
+        { value: o.isKilat ? 'Kilat' : 'Reguler', type: 'string', align: 'center', tone: o.isKilat ? 'warn' : undefined },
+        { value: getStatusDisplayLabel(o.status), type: 'string', align: 'center' },
+        { value: rakLabel, type: 'string', align: 'center' },
+        { value: payLabel, type: 'string', align: 'center', tone: o.isPaid ? 'good' : 'warn' },
+        { value: payMethodLabel, type: 'string', align: 'center' },
+        { value: subtotalNum, type: 'currency' }
+      ];
+    });
+
+    const columns = [
+      { header: 'No', width: 6, minWidth: 6, align: 'center', type: 'int' },
+      { header: 'Nomor Nota', minWidth: 16, align: 'center', type: 'string' },
+      { header: 'Tanggal Masuk', minWidth: 19, align: 'center', type: 'string' },
+      { header: 'Pelanggan', minWidth: 18, maxWidth: 30, type: 'string' },
+      { header: 'No. WhatsApp / HP', minWidth: 17, align: 'center', type: 'string' },
+      { header: 'Layanan', minWidth: 24, maxWidth: 42, type: 'string' },
+      { header: 'Muatan', minWidth: 13, align: 'center', type: 'string' },
+      { header: 'Prioritas', minWidth: 11, align: 'center', type: 'string' },
+      { header: 'Status Alur', minWidth: 14, align: 'center', type: 'string' },
+      { header: 'Lokasi Rak', minWidth: 13, align: 'center', type: 'string' },
+      { header: 'Pembayaran', minWidth: 14, align: 'center', type: 'string' },
+      { header: 'Metode', minWidth: 12, align: 'center', type: 'string' },
+      { header: 'Total Tagihan', minWidth: 16, type: 'currency' }
+    ];
+
+    const totalRow = [
+      '', '', '', `TOTAL (${exportItems.length} Pesanan)`, '', '', '', '', '', '', '', '',
+      { sumCol: true, type: 'currency', displayValue: grandTotal }
+    ];
+
+    const suffix = selectedItems.length > 0 && selectedItems.length < filtered.length ? '_Terpilih' : '';
+    const filename = `Daftar_Pesanan${suffix}_${dateStamp}.xlsx`;
+
+    if (window.LaundryExcel && typeof window.LaundryExcel.downloadWorkbook === 'function') {
+      window.LaundryExcel.downloadWorkbook(filename, [
+        {
+          name: 'Daftar Pesanan',
+          title: 'DAFTAR PESANAN — ADI LAUNDRY KARANGPLOSO',
+          subtitle: `Diekspor: ${exportTimeLabel}  •  Cakupan: ${scopeText}`,
+          freezeHeader: true,
+          autoFilter: true,
+          blocks: [{ columns, rows: dataRows, totalRow }]
+        }
+      ]);
+      if (typeof showToast === 'function') {
+        showToast(`Berhasil mengekspor ${exportItems.length} pesanan ke ${filename}.`, 'success', 'Ekspor Excel Selesai');
+      }
+      return;
+    }
+
+    // Fallback aman bila excel-export.js tidak termuat (UTF-8 BOM + titik koma untuk Excel ID)
+    const csvRows = [columns.map(c => c.header)].concat(
+      dataRows.map(r => r.map(cell => (cell && typeof cell === 'object') ? cell.value : cell))
+    );
+    const csvBody = '\uFEFF' + csvRows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+    const blob = new Blob([csvBody], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename.replace(/\.xlsx$/, '.csv');
+    document.body.appendChild(link);
+    link.click();
+    setTimeout(() => { link.remove(); URL.revokeObjectURL(url); }, 250);
+  }
+
+  // --- 8. REACTIVE RE-RENDER ENGINE (Preserves Sliding Capsule Lens DOM) ---
+  function updatePaginationDockInPlace(filteredLength, instantPill = false) {
+    const dock = document.getElementById('orders-pagination-dock');
+    if (!dock) return;
+
+    const pageSize = STATE.ordersPageSize || 10;
+    const totalPages = Math.max(1, Math.ceil(filteredLength / pageSize));
+    const safePage = Math.min(Math.max(1, STATE.ordersPage || 1), totalPages);
+    STATE.ordersPage = safePage;
+
+    const windowItems = getPaginationWindow(totalPages, safePage);
+    const windowSig = windowItems.join(',');
+
+    let nav = document.getElementById('orders-pagination-nav');
+    if (!nav) {
+      dock.innerHTML = renderScopedPaginationInnerHtml(filteredLength);
+      requestAnimationFrame(() => syncScopedPaginationPill(true));
+      return;
+    }
+
+    const prevBtn = document.getElementById('pagination-prev-btn');
+    const nextBtn = document.getElementById('pagination-next-btn');
+    const track = document.getElementById('orders-pagination-track');
+
+    if (prevBtn) {
+      prevBtn.disabled = safePage <= 1;
+      prevBtn.onclick = () => window.ORDERS_APP.goToPage(safePage - 1);
+    }
+    if (nextBtn) {
+      nextBtn.disabled = safePage >= totalPages;
+      nextBtn.onclick = () => window.ORDERS_APP.goToPage(safePage + 1);
+    }
+
+    if (track) {
+      if (track.dataset.windowSig !== windowSig) {
+        track.dataset.windowSig = windowSig;
+        let lens = document.getElementById('pagination-glass-lens');
+        if (!lens) {
+          lens = document.createElement('span');
+          lens.id = 'pagination-glass-lens';
+          lens.className = 'wg-active-pill';
+          lens.setAttribute('aria-hidden', 'true');
+        }
+        track.querySelectorAll('.pagination-dot, .pagination-gap').forEach(el => el.remove());
+        if (!track.contains(lens)) track.appendChild(lens);
+
+        windowItems.forEach(item => {
+          if (item === 'gap') {
+            const gap = document.createElement('span');
+            gap.className = 'pagination-gap';
+            gap.setAttribute('aria-hidden', 'true');
+            gap.innerHTML = '&hellip;';
+            track.appendChild(gap);
+          } else {
+            const dot = document.createElement('button');
+            dot.type = 'button';
+            dot.dataset.page = String(item);
+            dot.className = 'pagination-dot';
+            dot.setAttribute('aria-label', `Halaman ${item}`);
+            dot.textContent = String(item);
+            dot.onclick = () => window.ORDERS_APP.goToPage(item);
+            track.appendChild(dot);
+          }
+        });
+      }
+
+      track.querySelectorAll('.pagination-dot').forEach(dot => {
+        const isActive = parseInt(dot.dataset.page, 10) === safePage;
+        dot.classList.toggle('is-active', isActive);
+        if (isActive) dot.setAttribute('aria-current', 'page');
+        else dot.removeAttribute('aria-current');
+      });
+
+      requestAnimationFrame(() => syncScopedPaginationPill(instantPill));
+    }
+  }
+
+  function updateOrdersTableInPlace(instantPill = false) {
     const filtered = getFilteredOrders();
     const pageSize = STATE.ordersPageSize || 10;
     const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -797,12 +1000,48 @@
     STATE.ordersPage = safePage;
 
     const start = (safePage - 1) * pageSize;
-    const pageItems = filtered.slice(start, start + pageSize);
+    const end = Math.min(start + pageSize, filtered.length);
+    const pageItems = filtered.slice(start, end);
+
+    // Bersihkan pilihan yang sudah tidak termasuk dalam hasil filter aktif
+    const filteredCodeSet = new Set(filtered.map(o => o.code));
+    STATE.selectedOrders = STATE.selectedOrders.filter(code => filteredCodeSet.has(code));
+    const selectedCount = STATE.selectedOrders.length;
 
     // Update tbody
     const tbody = document.getElementById('orders-table-tbody');
     if (tbody) {
       tbody.innerHTML = renderOrdersTableRowsHtml(pageItems);
+    }
+
+    // Sync select-all checkbox dengan SELURUH halaman hasil filter
+    const selectAllEl = document.getElementById('orders-select-all');
+    if (selectAllEl) {
+      const allSelected = filtered.length > 0 && selectedCount === filtered.length;
+      const someSelected = selectedCount > 0 && selectedCount < filtered.length;
+      selectAllEl.checked = allSelected;
+      selectAllEl.indeterminate = someSelected;
+    }
+
+    // Update indikator jumlah pilihan & tombol Ekspor Excel
+    const selectionSlot = document.getElementById('orders-selection-slot');
+    if (selectionSlot) {
+      if (selectedCount > 0) {
+        const allPagesNote = (selectedCount === filtered.length && totalPages > 1) ? ' (semua halaman)' : '';
+        selectionSlot.innerHTML = `
+          <span class="orders-selection-chip num-tabular">
+            <span>${selectedCount} dipilih${allPagesNote}</span>
+            <button type="button" class="orders-selection-clear" onclick="window.ORDERS_APP.clearSelection()">Batal</button>
+          </span>
+        `;
+      } else {
+        selectionSlot.innerHTML = '';
+      }
+    }
+
+    const exportLabelEl = document.getElementById('orders-export-label');
+    if (exportLabelEl) {
+      exportLabelEl.textContent = selectedCount > 0 ? `Ekspor Excel (${selectedCount})` : 'Ekspor Excel';
     }
 
     // Update filter strip
@@ -821,17 +1060,17 @@
       ` : '';
     }
 
-    // Update Pagination Dock
-    const dock = document.getElementById('orders-pagination-dock');
-    if (dock) {
-      dock.innerHTML = renderScopedPaginationInnerHtml(filtered.length);
-      syncScopedPaginationPill(false);
-    }
+    // Update Pagination Dock (pertahankan DOM lensa agar animasi geser mulus)
+    updatePaginationDockInPlace(filtered.length, instantPill);
 
-    // Update Meta count
+    // Update Meta count dengan rentang data aktif
     const metaCount = document.getElementById('orders-total-count-label');
     if (metaCount) {
-      metaCount.textContent = `Total ${filtered.length} pesanan`;
+      if (filtered.length === 0) {
+        metaCount.textContent = 'Menampilkan 0 pesanan';
+      } else {
+        metaCount.textContent = `Menampilkan ${start + 1}–${end} dari ${filtered.length} pesanan`;
+      }
     }
   }
 
@@ -951,12 +1190,15 @@
     },
     goToPage: function(pageNum) {
       STATE.ordersPage = pageNum;
-      updateOrdersTableInPlace();
+      updateOrdersTableInPlace(false);
+      const workspace = document.getElementById('app-workspace');
+      if (workspace) workspace.scrollTo({ top: 0, behavior: 'smooth' });
     },
     toggleRowSelect: function(code, isChecked) {
       const idx = STATE.selectedOrders.indexOf(code);
       if (isChecked && idx < 0) STATE.selectedOrders.push(code);
       if (!isChecked && idx >= 0) STATE.selectedOrders.splice(idx, 1);
+      updateOrdersTableInPlace(true);
     },
     toggleSelectAll: function(isChecked) {
       const filtered = getFilteredOrders();
@@ -965,30 +1207,39 @@
       } else {
         STATE.selectedOrders = [];
       }
-      updateOrdersTableInPlace();
+      updateOrdersTableInPlace(true);
+    },
+    clearSelection: function() {
+      STATE.selectedOrders = [];
+      updateOrdersTableInPlace(true);
     },
     previewReceipt: previewThermalReceipt,
     previewSticker: previewThermalSticker,
     closeModal: closeModal,
-    exportCsv: exportOrdersCsv
+    exportExcel: exportOrdersExcel,
+    exportCsv: exportOrdersExcel
   };
 
   // Close popover when clicking outside
   document.addEventListener('click', function(e) {
     if (STATE.activeOrderFilterPopover && !e.target.closest('.orders-filter-bar-wrap')) {
       STATE.activeOrderFilterPopover = null;
-      updateOrdersTableInPlace();
+      updateOrdersTableInPlace(true);
     }
   });
 
   // Init
   function initOrdersWithQueryCheck() {
+    const searchInput = document.getElementById('order-list-search-input');
+    if (searchInput && searchInput.value.trim()) {
+      STATE.orderSearchQuery = searchInput.value.trim();
+    }
     if (window.location.search.includes('open_filter=')) {
       const match = window.location.search.match(/open_filter=([a-z]+)/);
       if (match && match[1]) STATE.activeOrderFilterPopover = match[1];
     }
-    updateOrdersTableInPlace();
-    syncScopedPaginationPill(true);
+    updateOrdersTableInPlace(true);
+    window.addEventListener('resize', () => syncScopedPaginationPill(true));
   }
 
   if (document.readyState === 'loading') {

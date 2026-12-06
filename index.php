@@ -101,6 +101,8 @@ switch ($page) {
             $controller->selesai();
         } elseif ($action === 'detail') {
             $controller->detail();
+        } elseif ($action === 'catatNotifWa' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+            $controller->catatNotifWa();
         } elseif ($action === 'updateStatus' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $controller->updateStatus();
         } elseif (in_array($action, ['ambil', 'serahkan', 'bayarDanSerahkan']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -129,6 +131,8 @@ switch ($page) {
             $controller->update();
         } elseif ($action === 'delete' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $controller->delete();
+        } elseif ($action === 'restore' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+            $controller->restore();
         } elseif ($action === 'history') {
             $controller->history();
         } else {
@@ -193,6 +197,8 @@ switch ($page) {
         $controller = new ProfilController();
         if ($action === 'update_password' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $controller->updatePassword();
+        } elseif ($action === 'update_petugas' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+            $controller->updatePetugas();
         } else {
             $controller->index();
         }

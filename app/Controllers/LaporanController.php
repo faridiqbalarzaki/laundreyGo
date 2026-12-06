@@ -20,8 +20,17 @@ class LaporanController {
             $startDate = date('Y-m-d', strtotime('-7 days'));
             $endDate = date('Y-m-d');
         } elseif ($period === 'custom') {
-            $startDate = $_GET['start'] ?? date('Y-m-01');
-            $endDate = $_GET['end'] ?? date('Y-m-d');
+            $startDate = trim($_GET['start'] ?? date('Y-m-01'));
+            $endDate = trim($_GET['end'] ?? date('Y-m-d'));
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate)) {
+                $startDate = date('Y-m-01');
+            }
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate)) {
+                $endDate = date('Y-m-d');
+            }
+            if ($startDate > $endDate) {
+                [$startDate, $endDate] = [$endDate, $startDate];
+            }
         } else {
             $period = 'bulan';
             $startDate = date('Y-m-01');
@@ -61,11 +70,12 @@ class LaporanController {
                       ORDER BY total DESC";
         $breakdownMetode = Database::query($sqlMetode, ['start' => $startDate, 'end' => $endDate]);
 
-        // 5. Piutang (Pesanan belum lunas)
+        // 5. Piutang (Pesanan belum lunas & tidak dibatalkan)
         $sqlPiutang = "SELECT COALESCE(SUM(total_harga), 0) AS total_piutang,
                               COUNT(id_pesanan) AS jumlah_piutang
                        FROM pesanan
-                       WHERE LOWER(status_pembayaran) != 'lunas'";
+                       WHERE LOWER(status_pembayaran) != 'lunas'
+                         AND status_cucian != 'Dibatalkan'";
         $piutangData = Database::fetch($sqlPiutang);
         $totalPiutang = (float)($piutangData['total_piutang'] ?? 0);
         $jumlahPiutang = (int)($piutangData['jumlah_piutang'] ?? 0);

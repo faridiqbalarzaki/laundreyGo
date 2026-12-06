@@ -1,20 +1,20 @@
 <?php
+use App\Core\ServiceIcon;
+
 $searchQuery = $_GET['q'] ?? '';
 $activeRak = $_GET['rak'] ?? 'Semua';
 $activeTab = $currentTab ?? ($_GET['tab'] ?? 'aktif');
 $ordersList = $orders ?? [];
-
+$nowTs = time();
 ?>
 
-
-
-<div class="page-sheet-container is-orders-page" style="display: flex; flex-direction: column; gap: 10px; padding: 0; height: auto;">
+<div class="page-sheet-container is-orders-page">
     <?php if (\App\Core\Auth::isKasir()): ?>
     <!-- Tier 1: Header Bar Cucian Selesai (Khusus Kasir karena tidak memiliki topbar global) -->
-    <div class="selesai-header-bar" style="display: flex; justify-content: space-between; align-items: center;">
-        <div class="selesai-title-group" style="display: flex; align-items: center; gap: 10px;">
-            <h2 class="selesai-page-title" style="margin: 0; font-size: 1.35rem; font-weight: 800; color: #0F172A;">Cucian Selesai</h2>
-            <span class="selesai-sub-pill" style="font-size: 0.74rem; font-weight: 700; background: #E0F2FE; color: #0284C7; padding: 3px 10px; border-radius: 9999px;">
+    <div class="selesai-header-bar">
+        <div class="selesai-title-group">
+            <h2 class="selesai-page-title">Cucian Selesai</h2>
+            <span class="selesai-sub-pill">
                 <?= $activeTab === 'riwayat' ? 'Riwayat Penyerahan Hari Ini' : 'Siap Diambil di Rak' ?>
             </span>
         </div>
@@ -22,46 +22,39 @@ $ordersList = $orders ?? [];
     </div>
     <?php endif; ?>
 
-    <!-- Tier 2: Toolbar Inline (Pencarian di kiri, Tab Switcher di tengah, Tombol Ekspor di kanan) -->
-    <div class="orders-inline-toolbar orders-filter-bar-wrap" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
-        <div class="orders-search-box" style="position: relative; flex: 1 1 240px; max-width: 320px;">
-            <span class="orders-search-icon" style="position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #94A3B8; display: inline-flex;">
+    <!-- Tier 2: Toolbar Inline -->
+    <div class="orders-inline-toolbar orders-filter-bar-wrap" style="justify-content: space-between;">
+        <div class="orders-search-box" style="flex: 1 1 240px; max-width: 300px;">
+            <span class="orders-search-icon">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             </span>
             <input type="text" id="search-selesai-input" class="form-control"
                 placeholder="Cari nota, pelanggan, atau rak..."
                 value="<?= htmlspecialchars($searchQuery) ?>"
-                oninput="filterSelesaiRows(this.value)"
-                style="padding-left: 34px; height: 36px; border-radius: 12px; font-size: 0.82rem; border: 1px solid #E2E8F0;">
+                oninput="filterSelesaiRows(this.value)">
         </div>
 
         <!-- Segmented Tab: Menunggu di Rak (Aktif) vs Diserahkan Hari Ini -->
-        <div class="selesai-tab-dock" style="display: inline-flex; background: #F1F5F9; padding: 3px; border-radius: 9999px; gap: 4px;">
+        <nav class="period-pills-group" aria-label="Status penyerahan cucian">
             <a href="<?= \App\Core\Helper::url('pesanan', ['action' => 'selesai', 'tab' => 'aktif', 'rak' => $activeRak]) ?>"
-                class="selesai-tab-btn <?= $activeTab === 'aktif' ? 'is-active' : '' ?>"
-                style="padding: 5px 14px; border-radius: 9999px; font-size: 0.74rem; font-weight: 700; text-decoration: none; transition: all 150ms ease; <?= $activeTab === 'aktif' ? 'background: #0284C7; color: #FFFFFF; box-shadow: 0 1px 3px rgba(2, 132, 199, 0.25);' : 'color: #64748B;' ?>">
+                class="period-pill-btn <?= $activeTab === 'aktif' ? 'active' : '' ?>"
+                <?= $activeTab === 'aktif' ? 'aria-current="page"' : '' ?>>
                 Menunggu di Rak
             </a>
             <a href="<?= \App\Core\Helper::url('pesanan', ['action' => 'selesai', 'tab' => 'riwayat', 'rak' => $activeRak]) ?>"
-                class="selesai-tab-btn <?= $activeTab === 'riwayat' ? 'is-active' : '' ?>"
-                style="padding: 5px 14px; border-radius: 9999px; font-size: 0.74rem; font-weight: 700; text-decoration: none; transition: all 150ms ease; <?= $activeTab === 'riwayat' ? 'background: #0284C7; color: #FFFFFF; box-shadow: 0 1px 3px rgba(2, 132, 199, 0.25);' : 'color: #64748B;' ?>">
+                class="period-pill-btn <?= $activeTab === 'riwayat' ? 'active' : '' ?>"
+                <?= $activeTab === 'riwayat' ? 'aria-current="page"' : '' ?>>
                 Diserahkan Hari Ini
             </a>
-        </div>
-
-        <button type="button" class="btn btn-secondary" onclick="window.print()" style="height: 32px; font-size: 0.76rem; font-weight: 600; padding: 0 14px; border-radius: 9999px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #E2E8F0; background: #FFFFFF; color: #0F172A;">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>Ekspor</span>
-        </button>
+        </nav>
     </div>
 
-    <!-- Tier 3: Data Table Card Cucian Selesai (Bebas Horizontal Scroll) -->
+    <!-- Tier 3: Data Table Card Cucian Selesai (Fokus Aksi Serah Terima Loket) -->
     <div class="modern-table-card orders-table-card">
         <div class="orders-table-scroll">
             <table class="modern-table">
                 <thead>
                     <tr>
-                        <th class="col-check"><input type="checkbox" id="selesai-select-all" class="row-check"></th>
                         <th>Nomor Nota</th>
                         <th>Pelanggan</th>
                         <th>Layanan &amp; Spesifikasi</th>
@@ -75,37 +68,47 @@ $ordersList = $orders ?? [];
                 <tbody id="selesaiTableBody">
                     <?php if (empty($ordersList)): ?>
                         <tr>
-                            <td colspan="9" style="text-align: center; padding: 40px 16px; color: #94A3B8;">
-                                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin: 0 auto 8px; display: block; opacity: 0.4;"><path d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+                            <td colspan="8" style="text-align: center; padding: 40px 16px; color: #475569;">
+                                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin: 0 auto 8px; display: block; opacity: 0.45;"><path d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
                                 <?= $activeTab === 'riwayat' ? 'Belum ada cucian yang diserahkan hari ini.' : 'Semua cucian di rak telah diserahkan ke pelanggan.' ?>
                             </td>
                         </tr>
                     <?php else: ?>
-                        <?php foreach ($ordersList as $order): 
+                        <?php foreach ($ordersList as $order):
                             $isLunas = (strtolower($order['status_pembayaran'] ?? '') === 'lunas');
                             $orderId = $order['id_pesanan'] ?? $order['no_nota'] ?? 'LG-000';
-                            $waClean = preg_replace('/[^0-9]/', '', $order['no_telepon'] ?? '');
+                            $rawPhone = trim((string)($order['no_telepon'] ?? ''));
+                            $waClean = preg_replace('/[^0-9]/', '', $rawPhone);
                             if (str_starts_with($waClean, '0')) $waClean = '62' . substr($waClean, 1);
-                            $rakLocation = $order['lokasi_rak'] ?: 'Rak C-01';
+                            $hasValidWa = ($waClean !== '' && strlen($waClean) >= 9);
                             $statusDiserahkan = ($order['status_cucian'] === 'Sudah Diambil' || $order['status_cucian'] === 'Selesai');
-                            
-                            // Ambil spesifikasi layanan murni dari database
+
                             $serviceTitle = !empty($order['daftar_layanan']) ? $order['daftar_layanan'] : (!empty($order['nama_layanan']) ? $order['nama_layanan'] : 'Cuci Kering + Setrika');
                             $beratVal = !empty($order['total_berat']) ? (float)$order['total_berat'] : 1;
-                            $satuanVal = !empty($order['satuan']) ? $order['satuan'] : 'kg';
-                            $serviceSub = "{$beratVal} {$satuanVal}";
+                            $satuanVal = ServiceIcon::formatUnit($order['satuan'] ?? 'kg');
+                            $serviceSub = !empty($order['ringkasan_muatan']) ? $order['ringkasan_muatan'] : "{$beratVal} {$satuanVal}";
                             $payMethod = !empty($order['metode_bayar']) ? $order['metode_bayar'] : ($isLunas ? 'Tunai' : '');
                             $rakLocation = !empty($order['lokasi_rak']) ? $order['lokasi_rak'] : 'Belum di rak';
-                            $waMessage = urlencode("Halo {$order['nama_pelanggan']}, cucian Anda dengan nomor nota {$orderId} sudah selesai dan siap diambil di LaundryGo ({$rakLocation}). Total tagihan: " . ($isLunas ? 'Lunas' : \App\Core\Helper::rupiah($order['total_harga'] ?? 0)) . ". Terima kasih!");
+                            $custName = $order['nama_pelanggan'] ?? 'Pelanggan Umum';
+                            $waMessage = urlencode("Halo {$custName}, cucian Anda dengan nomor nota {$orderId} sudah selesai dan siap diambil di LaundryGo ({$rakLocation}). Total tagihan: " . ($isLunas ? 'Lunas' : \App\Core\Helper::rupiah($order['total_harga'] ?? 0)) . ". Terima kasih!");
+                            $waHref = $hasValidWa ? "https://wa.me/{$waClean}?text={$waMessage}" : '';
+
+                            // Aturan 24 jam tombol Kabari WA
+                            $waNotifiedAt = $order['wa_notified_at'] ?? null;
+                            $waTs = !empty($waNotifiedAt) ? (int)strtotime($waNotifiedAt) : 0;
+                            $elapsedSec = $waTs > 0 ? ($nowTs - $waTs) : PHP_INT_MAX;
+                            $isWithin24h = ($waTs > 0 && $elapsedSec < 86400);
+                            $isOverdue24h = ($waTs > 0 && $elapsedSec >= 86400);
+                            $waTimeLabel = $waTs > 0 ? date('H:i', $waTs) : '';
+                            $waFullLabel = $waTs > 0 ? date('d M Y, H:i', $waTs) . ' WIB' : '';
                         ?>
                             <tr class="selesai-row-item <?= $statusDiserahkan ? 'is-delivered-row' : '' ?>">
-                                <td class="col-check"><input type="checkbox" class="row-check"></td>
                                 <td>
                                     <span class="table-order-code num-tabular nota-val"><?= htmlspecialchars($orderId) ?></span>
                                 </td>
                                 <td>
-                                    <strong class="cust-val" style="display: block; line-height: 1.25; color: var(--ink); white-space: nowrap;"><?= htmlspecialchars($order['nama_pelanggan'] ?? 'Pelanggan Umum') ?></strong>
-                                    <div class="orders-spec-sub" style="font-variant-numeric: tabular-nums; white-space: nowrap;"><?= htmlspecialchars($order['no_telepon'] ?? '-') ?></div>
+                                    <strong class="cust-val" style="display: block; line-height: 1.25; color: var(--ink); white-space: nowrap;"><?= htmlspecialchars($custName) ?></strong>
+                                    <div class="orders-spec-sub" style="font-variant-numeric: tabular-nums; white-space: nowrap;"><?= htmlspecialchars($rawPhone ?: '-') ?></div>
                                 </td>
                                 <td>
                                     <strong style="display: block; line-height: 1.25; color: var(--ink); white-space: nowrap;"><?= htmlspecialchars($serviceTitle) ?></strong>
@@ -129,13 +132,36 @@ $ordersList = $orders ?? [];
                                     <?= \App\Core\Helper::rupiah($order['total_harga'] ?? 0) ?>
                                 </td>
                                 <td style="text-align: center; white-space: nowrap;">
-                                    <?php if (!empty($waClean) && $waClean !== '-'): ?>
-                                        <a href="https://wa.me/<?= $waClean ?>?text=<?= $waMessage ?>" target="_blank" class="btn btn-secondary orders-action-btn" style="text-decoration: none;" title="Hubungi Pelanggan via WhatsApp">
-                                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-                                            <span>Kabari WA</span>
-                                        </a>
-                                    <?php else: ?>
+                                    <?php if ($statusDiserahkan): ?>
+                                        <span style="font-size: 0.72rem; color: #94A3B8;">&mdash;</span>
+                                    <?php elseif (!$hasValidWa): ?>
                                         <span style="font-size: 0.72rem; color: #94A3B8;">Tanpa WA</span>
+                                    <?php else: ?>
+                                        <div class="wa-notify-cell"
+                                             data-order-id="<?= htmlspecialchars($orderId, ENT_QUOTES) ?>"
+                                             data-cust-name="<?= htmlspecialchars($custName, ENT_QUOTES) ?>"
+                                             data-wa-href="<?= htmlspecialchars($waHref, ENT_QUOTES) ?>"
+                                             data-wa-ts="<?= $waTs ?>">
+                                            <?php if ($isWithin24h): ?>
+                                                <span class="wa-sent-chip" title="Sudah dikabari pada <?= htmlspecialchars($waFullLabel) ?>. Tombol Kabari WA akan muncul kembali otomatis setelah 24 jam jika cucian belum diambil."
+                                                    style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 9999px; background: #F0FDF4; border: 1px solid #BBF7D0; color: #15803D; font-size: 0.70rem; font-weight: 700;">
+                                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                                    <span>Dikabari (<?= htmlspecialchars($waTimeLabel) ?>)</span>
+                                                </span>
+                                            <?php else: ?>
+                                                <a href="<?= htmlspecialchars($waHref) ?>" target="_blank" rel="noopener noreferrer"
+                                                   class="btn btn-secondary orders-action-btn <?= $isOverdue24h ? 'is-wa-reminder' : '' ?>"
+                                                   onclick="handleSelesaiKabariWa(this, '<?= htmlspecialchars($orderId, ENT_QUOTES) ?>', '<?= htmlspecialchars($custName, ENT_QUOTES) ?>')"
+                                                   style="text-decoration: none; <?= $isOverdue24h ? 'border-color: #FCD34D; background: #FFFBEB; color: #B45309;' : '' ?>"
+                                                   title="<?= $isOverdue24h ? 'Belum diambil lebih dari 24 jam sejak kabar terakhir (' . htmlspecialchars($waFullLabel) . ')' : 'Hubungi Pelanggan via WhatsApp' ?>">
+                                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                                    <span><?= $isOverdue24h ? 'Kabari Ulang WA' : 'Kabari WA' ?></span>
+                                                </a>
+                                                <?php if ($isOverdue24h): ?>
+                                                    <div style="font-size: 0.65rem; color: #B45309; font-weight: 600; margin-top: 2px;">Belum diambil &gt; 24 jam</div>
+                                                <?php endif; ?>
+                                            <?php endif; ?>
+                                        </div>
                                     <?php endif; ?>
                                 </td>
                                 <td style="text-align: center; white-space: nowrap;">
@@ -148,10 +174,10 @@ $ordersList = $orders ?? [];
                                                     data-confirm="true"
                                                     data-confirm-title="Serahkan Cucian ke Pelanggan?"
                                                     data-confirm-message="Pastikan fisik cucian telah diperiksa dengan teliti dan diserahkan ke pelanggan."
-                                                    data-confirm-badge="<?= htmlspecialchars($orderId) ?> &bull; <?= htmlspecialchars($order['nama_pelanggan'] ?? 'Pelanggan Umum') ?> &bull; <?= htmlspecialchars($rakLocation) ?>"
+                                                    data-confirm-badge="<?= htmlspecialchars($orderId) ?> &bull; <?= htmlspecialchars($custName) ?> &bull; <?= htmlspecialchars($rakLocation) ?>"
                                                     data-confirm-btn="Ya, Serahkan Cucian"
                                                     data-confirm-type="primary">
-                                                    <input type="hidden" name="id_pesanan" value="<?= $order['id_pesanan'] ?>">
+                                                    <input type="hidden" name="id_pesanan" value="<?= htmlspecialchars($order['id_pesanan']) ?>">
                                                     <button type="submit" class="btn btn-primary orders-action-btn">
                                                         Serahkan
                                                     </button>
@@ -161,21 +187,20 @@ $ordersList = $orders ?? [];
                                                     data-confirm="true"
                                                     data-confirm-payment="true"
                                                     data-confirm-total="<?= (float)($order['total_harga'] ?? 0) ?>"
-                                                    data-confirm-title="Terima Pembayaran &amp; Serahkan Cucian?"
-                                                    data-confirm-message="Tagihan sebesar <?= \App\Core\Helper::rupiah($order['total_harga'] ?? 0) ?> akan diproses lunas dan pesanan diserahkan ke pelanggan."
-                                                    data-confirm-badge="<?= htmlspecialchars($orderId) ?> &bull; <?= htmlspecialchars($order['nama_pelanggan'] ?? 'Pelanggan Umum') ?> &bull; <?= \App\Core\Helper::rupiah($order['total_harga'] ?? 0) ?>"
-                                                    data-confirm-btn="Ya, Lunasi &amp; Serahkan"
+                                                    data-confirm-title="Konfirmasi Pembayaran Pelunasan?"
+                                                    data-confirm-message="Tagihan sebesar <?= \App\Core\Helper::rupiah($order['total_harga'] ?? 0) ?> akan dilunasi. Setelah lunas, silakan klik Serahkan untuk menyerahkan cucian."
+                                                    data-confirm-badge="<?= htmlspecialchars($orderId) ?> &bull; <?= htmlspecialchars($custName) ?> &bull; <?= \App\Core\Helper::rupiah($order['total_harga'] ?? 0) ?>"
+                                                    data-confirm-btn="Ya, Lunasi Pembayaran"
                                                     data-confirm-type="primary">
-                                                    <input type="hidden" name="id_pesanan" value="<?= $order['id_pesanan'] ?>">
+                                                    <input type="hidden" name="id_pesanan" value="<?= htmlspecialchars($order['id_pesanan']) ?>">
                                                     <input type="hidden" name="id_metode" value="MET-01">
                                                     <input type="hidden" name="jumlah_bayar" value="<?= (float)($order['total_harga'] ?? 0) ?>">
+                                                    <input type="hidden" name="pay_only" value="1">
                                                     <button type="submit" class="btn btn-secondary orders-action-btn btn-outline-pay">
-                                                        Bayar &amp; Ambil
+                                                        Bayar
                                                     </button>
                                                 </form>
                                             <?php endif; ?>
-
-                                            <!-- Tombol Undur ke Lantai Produksi (Setrika Ulang) -->
                                         <?php endif; ?>
                                     </div>
                                 </td>
@@ -186,20 +211,21 @@ $ordersList = $orders ?? [];
             </table>
         </div>
 
-        <!-- Pagination Bar (Persis Foto 2: < Sebelumnya 1 2 3 4 5 6 7 Berikutnya >) -->
-        <div style="display: flex; justify-content: flex-end; align-items: center; padding: 8px 16px; border-top: 1px solid var(--line); background: #FFFFFF;">
-            <div id="selesai-pagination-dock" class="orders-pagination-dock" style="margin-left: auto;">
+        <!-- Pagination Bar Seragam -->
+        <div class="orders-table-footer-bar">
+            <span id="selesai-total-count-label" class="orders-footer-meta">Menampilkan 0 cucian</span>
+            <div id="selesai-pagination-dock" class="orders-pagination-dock">
                 <nav id="pagi-nav-selesai" class="wg-capsule" aria-label="Halaman Cucian Selesai">
                     <button type="button" id="pagi-prev-selesai" class="wg-nav is-prev" onclick="goToSelesaiPage(currentSelesaiPage - 1)">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 12px; height: 12px;"><path d="M15 5l-7 7 7 7"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
                         <span>Sebelumnya</span>
                     </button>
-                    <div id="pagi-track-selesai" class="wg-pages-track">
-                        <!-- Dynamically populated by JS: 1 2 3 4 5 6 7 -->
+                    <div id="pagi-track-selesai" class="wg-pages-track" data-window-sig="">
+                        <span id="pagi-lens-selesai" class="wg-active-pill" aria-hidden="true"></span>
                     </div>
                     <button type="button" id="pagi-next-selesai" class="wg-nav is-next" onclick="goToSelesaiPage(currentSelesaiPage + 1)">
                         <span>Berikutnya</span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 12px; height: 12px;"><path d="M9 5l7 7-7 7"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
                     </button>
                 </nav>
             </div>
@@ -212,11 +238,80 @@ const SELESAI_PAGE_SIZE = 8;
 let currentSelesaiPage = 1;
 let activeRows = [];
 
+function renderWaSentChipHtml(timeLabel, fullLabel) {
+    return `
+        <span class="wa-sent-chip" title="Sudah dikabari pada ${fullLabel}. Tombol Kabari WA akan muncul kembali otomatis setelah 24 jam jika cucian belum diambil."
+            style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 9999px; background: #F0FDF4; border: 1px solid #BBF7D0; color: #15803D; font-size: 0.70rem; font-weight: 700;">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Dikabari (${timeLabel})</span>
+        </span>
+    `;
+}
+
+function handleSelesaiKabariWa(btn, orderId, custName) {
+    const cell = btn.closest('.wa-notify-cell');
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const timeLabel = `${hh}:${mm}`;
+
+    if (cell) {
+        cell.dataset.waTs = String(Math.floor(Date.now() / 1000));
+        cell.innerHTML = renderWaSentChipHtml(timeLabel, `Hari ini, ${timeLabel} WIB`);
+    }
+
+    // Simpan ke PostgreSQL agar persisten lintas refresh & muncul lagi otomatis setelah 24 jam
+    fetch('<?= \App\Core\Helper::url('pesanan', ['action' => 'catatNotifWa']) ?>', {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({ id_pesanan: orderId })
+    }).then(r => r.json()).then(res => {
+        if (res && res.success && cell && res.notified_ts) {
+            cell.dataset.waTs = String(res.notified_ts);
+            cell.innerHTML = renderWaSentChipHtml(res.time_label || timeLabel, res.full_label || timeLabel);
+        }
+    }).catch(() => {});
+
+    if (typeof window.showToast === 'function') {
+        window.showToast(`Kabar WA untuk ${custName} (${orderId}) dicatat. Tombol akan muncul kembali otomatis dalam 24 jam jika belum diambil.`, 'success', 'WhatsApp Terkirim');
+    }
+}
+
+// Timer berkala: jika halaman dibiarkan terbuka melewati 24 jam & cucian belum diserahkan, munculkan ulang tombol Kabari Ulang WA
+function checkWa24HourExpiry() {
+    const nowSec = Math.floor(Date.now() / 1000);
+    document.querySelectorAll('.wa-notify-cell[data-wa-ts]').forEach(cell => {
+        const ts = parseInt(cell.dataset.waTs || '0', 10);
+        if (ts > 0 && (nowSec - ts) >= 86400 && !cell.querySelector('a')) {
+            const href = cell.dataset.waHref || '#';
+            const orderId = cell.dataset.orderId || '';
+            const custName = cell.dataset.custName || 'Pelanggan';
+            const safeOrder = orderId.replace(/'/g, "\\'");
+            const safeName = custName.replace(/'/g, "\\'");
+            cell.innerHTML = `
+                <a href="${href}" target="_blank" rel="noopener noreferrer"
+                   class="btn btn-secondary orders-action-btn is-wa-reminder"
+                   onclick="handleSelesaiKabariWa(this, '${safeOrder}', '${safeName}')"
+                   style="text-decoration: none; border-color: #FCD34D; background: #FFFBEB; color: #B45309;">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                    <span>Kabari Ulang WA</span>
+                </a>
+                <div style="font-size: 0.65rem; color: #B45309; font-weight: 600; margin-top: 2px;">Belum diambil &gt; 24 jam</div>
+            `;
+        }
+    });
+}
+setInterval(checkWa24HourExpiry, 60000);
+
 function initSelesaiPagination() {
     activeRows = Array.from(document.querySelectorAll('.selesai-row-item'));
     const urlParams = new URLSearchParams(window.location.search);
     const initialPage = parseInt(urlParams.get('pagi') || '1', 10);
-    renderSelesaiPage(initialPage);
+    renderSelesaiPage(initialPage, true);
     window.addEventListener('resize', () => syncSelesaiPaginationPill(true));
 }
 
@@ -263,56 +358,81 @@ function syncSelesaiPaginationPill(instant = false) {
     }
 }
 
-function renderSelesaiPage(page) {
+function renderSelesaiPage(page, instantPill = false) {
     const totalItems = activeRows.length;
     const totalPages = Math.max(1, Math.ceil(totalItems / SELESAI_PAGE_SIZE));
-    currentSelesaiPage = Math.min(Math.max(1, page), totalPages);
+    currentSelesaiPage = Math.min(Math.max(1, page || 1), totalPages);
 
     const start = (currentSelesaiPage - 1) * SELESAI_PAGE_SIZE;
-    const end = start + SELESAI_PAGE_SIZE;
+    const end = Math.min(start + SELESAI_PAGE_SIZE, totalItems);
 
-    // Show/hide rows
     activeRows.forEach((row, idx) => {
         row.style.display = (idx >= start && idx < end) ? '' : 'none';
     });
 
-    // Update Track Dots with Sliding Bubble Lens
+    const metaEl = document.getElementById('selesai-total-count-label');
+    if (metaEl) {
+        metaEl.textContent = totalItems === 0
+            ? 'Menampilkan 0 cucian'
+            : `Menampilkan ${start + 1}–${end} dari ${totalItems} cucian`;
+    }
+
     const trackEl = document.getElementById('pagi-track-selesai');
     if (trackEl) {
         const windowItems = getSelesaiPaginationWindow(totalPages, currentSelesaiPage);
-        let dotsHtml = '<span id="pagi-lens-selesai" class="wg-active-pill" aria-hidden="true"></span>';
-        
-        windowItems.forEach(item => {
-            if (item === 'gap') {
-                dotsHtml += `<span class="pagination-gap" aria-hidden="true">&hellip;</span>`;
-            } else {
-                const isActive = (item === currentSelesaiPage);
-                dotsHtml += `<button type="button" class="pagination-dot ${isActive ? 'is-active' : ''}" data-page="${item}" aria-label="Halaman ${item}" ${isActive ? 'aria-current="page"' : ''} onclick="goToSelesaiPage(${item})">${item}</button>`;
+        const newSig = windowItems.join(',');
+        if (trackEl.dataset.windowSig !== newSig) {
+            trackEl.dataset.windowSig = newSig;
+            let lensEl = document.getElementById('pagi-lens-selesai');
+            if (!lensEl) {
+                lensEl = document.createElement('span');
+                lensEl.id = 'pagi-lens-selesai';
+                lensEl.className = 'wg-active-pill';
+                lensEl.setAttribute('aria-hidden', 'true');
             }
+            trackEl.querySelectorAll('.pagination-dot, .pagination-gap').forEach(el => el.remove());
+            if (!trackEl.contains(lensEl)) trackEl.appendChild(lensEl);
+
+            windowItems.forEach(item => {
+                if (item === 'gap') {
+                    const gap = document.createElement('span');
+                    gap.className = 'pagination-gap';
+                    gap.setAttribute('aria-hidden', 'true');
+                    gap.innerHTML = '&hellip;';
+                    trackEl.appendChild(gap);
+                } else {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'pagination-dot';
+                    btn.dataset.page = String(item);
+                    btn.setAttribute('aria-label', `Halaman ${item}`);
+                    btn.textContent = String(item);
+                    btn.addEventListener('click', () => goToSelesaiPage(item));
+                    trackEl.appendChild(btn);
+                }
+            });
+        }
+
+        trackEl.querySelectorAll('.pagination-dot').forEach(dot => {
+            const isActive = parseInt(dot.dataset.page, 10) === currentSelesaiPage;
+            dot.classList.toggle('is-active', isActive);
+            if (isActive) dot.setAttribute('aria-current', 'page');
+            else dot.removeAttribute('aria-current');
         });
-        trackEl.innerHTML = dotsHtml;
-        
-        // Trigger instant or smooth sync after DOM paint
-        requestAnimationFrame(() => {
-            syncSelesaiPaginationPill(false);
-        });
+
+        requestAnimationFrame(() => syncSelesaiPaginationPill(instantPill));
     }
 
-    // Prev / Next button states
     const prevBtn = document.getElementById('pagi-prev-selesai');
     const nextBtn = document.getElementById('pagi-next-selesai');
-    if (prevBtn) {
-        prevBtn.disabled = (currentSelesaiPage <= 1);
-    }
-    if (nextBtn) {
-        nextBtn.disabled = (currentSelesaiPage >= totalPages);
-    }
+    if (prevBtn) prevBtn.disabled = (currentSelesaiPage <= 1);
+    if (nextBtn) nextBtn.disabled = (currentSelesaiPage >= totalPages);
 }
 
 function goToSelesaiPage(page) {
-    renderSelesaiPage(page);
-    const scrollContainer = document.querySelector('.orders-table-scroll');
-    if (scrollContainer) scrollContainer.scrollTop = 0;
+    renderSelesaiPage(page, false);
+    const workspace = document.getElementById('app-workspace');
+    if (workspace) workspace.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function filterSelesaiRows(q) {
@@ -326,11 +446,12 @@ function filterSelesaiRows(q) {
         if (!match) row.style.display = 'none';
         return match;
     });
-    renderSelesaiPage(1);
+    renderSelesaiPage(1, false);
 }
 
-document.addEventListener('DOMContentLoaded', initSelesaiPagination);
-if (document.readyState === 'complete' || document.readyState === 'interactive') {
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSelesaiPagination);
+} else {
     initSelesaiPagination();
 }
 </script>

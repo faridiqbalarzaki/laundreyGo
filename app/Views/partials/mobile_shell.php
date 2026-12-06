@@ -9,7 +9,7 @@ if (count($shellWords) >= 2) {
 }
 $shellIsAdmin = \App\Core\Auth::isAdmin();
 $shellIsKasir = \App\Core\Auth::isKasir();
-$shellRoleTitle = $shellIsAdmin ? 'Pemilik Gerai' : ($shellIsKasir ? 'Kasir Meja Depan' : ($shellUser['nama_role'] ?? 'Staf Operasional'));
+$shellRoleTitle = $shellIsAdmin ? 'Owner' : ($shellIsKasir ? 'Kasir Meja Depan' : ($shellUser['nama_role'] ?? 'Staf Operasional'));
 $shellHomeUrl = \App\Core\Helper::url($shellIsKasir ? 'pos' : 'dashboard');
 $shellLogoUrl = \App\Core\Helper::asset('img/logo_icon_drop.png');
 ?>

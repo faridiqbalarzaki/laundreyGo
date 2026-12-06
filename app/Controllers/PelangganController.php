@@ -11,18 +11,22 @@ class PelangganController {
     public function index(): void {
         Auth::requireRole(['Admin', 'Kasir']);
 
-        $pelanggan = Pelanggan::all();
+        $showArchived = Auth::isAdmin() && (($_GET['show_archived'] ?? '') === '1');
+        $pelanggan = Pelanggan::all($showArchived);
+        $archivedCount = Auth::isAdmin() ? Pelanggan::countArchived() : 0;
 
         View::render('pelanggan/index', [
-            'title'     => 'Data Pelanggan - LaundryGo',
-            'pelanggan' => $pelanggan
+            'title'         => 'Data Pelanggan - LaundryGo',
+            'pelanggan'     => $pelanggan,
+            'showArchived'  => $showArchived,
+            'archivedCount' => $archivedCount
         ]);
     }
 
     public function store(): void {
         Auth::requireRole(['Admin', 'Kasir']);
 
-        $nama = trim(strip_tags($_POST['nama_pelanggan'] ?? ''));
+        $nama = trim(preg_replace('/\s+/', ' ', strip_tags($_POST['nama_pelanggan'] ?? '')));
         $rawTelp = trim($_POST['no_telepon'] ?? '');
 
         if (empty($nama) || empty($rawTelp)) {
@@ -44,6 +48,12 @@ class PelangganController {
 
         $telp = Helper::normalizePhone($rawTelp);
 
+        $dup = Pelanggan::findByPhone($telp);
+        if ($dup) {
+            Helper::setFlash('error', "Nomor HP {$telp} sudah terdaftar atas nama {$dup['nama_pelanggan']}.");
+            Helper::redirect(Helper::url('pelanggan'));
+        }
+
         $id = Pelanggan::create([
             'nama_pelanggan' => $nama,
             'no_telepon'     => $telp
@@ -58,7 +68,7 @@ class PelangganController {
         Auth::requireRole(['Admin', 'Kasir']);
 
         $id = Helper::sanitize($_POST['id_pelanggan'] ?? '');
-        $nama = trim(strip_tags($_POST['nama_pelanggan'] ?? ''));
+        $nama = trim(preg_replace('/\s+/', ' ', strip_tags($_POST['nama_pelanggan'] ?? '')));
         $rawTelp = trim($_POST['no_telepon'] ?? '');
 
         if (empty($id) || empty($nama) || empty($rawTelp)) {
@@ -80,6 +90,12 @@ class PelangganController {
 
         $telp = Helper::normalizePhone($rawTelp);
 
+        $dup = Pelanggan::findByPhone($telp, $id);
+        if ($dup) {
+            Helper::setFlash('error', "Nomor HP {$telp} sudah digunakan oleh pelanggan lain ({$dup['nama_pelanggan']}).");
+            Helper::redirect(Helper::url('pelanggan'));
+        }
+
         Pelanggan::update($id, [
             'nama_pelanggan' => $nama,
             'no_telepon'     => $telp
@@ -90,21 +106,71 @@ class PelangganController {
         Helper::redirect(Helper::url('pelanggan'));
     }
 
+    /**
+     * Logika Hapus / Arsip Cerdas:
+     * - 0 riwayat pesanan -> Hapus permanen dari database
+     * - Masih ada pesanan aktif / belum lunas -> Tolak dengan alasan jelas
+     * - Punya riwayat transaksi selesai & lunas -> Arsipkan (status_aktif = 0) agar arsip nota & omzet tetap utuh
+     */
     public function delete(): void {
         Auth::requireRole(['Admin']);
 
         $id = Helper::sanitize($_POST['id_pelanggan'] ?? '');
-        if ($id) {
+        if (!$id) {
+            Helper::redirect(Helper::url('pelanggan'));
+        }
+
+        $cust = Pelanggan::findById($id);
+        if (!$cust) {
+            Helper::setFlash('error', 'Data pelanggan tidak ditemukan.');
+            Helper::redirect(Helper::url('pelanggan'));
+        }
+
+        $name = $cust['nama_pelanggan'];
+        $totalOrder = (int)($cust['total_order'] ?? 0);
+        $activeOrders = (int)($cust['active_order_count'] ?? 0);
+        $unpaidOrders = (int)($cust['unpaid_order_count'] ?? 0);
+
+        if ($totalOrder === 0) {
             try {
                 Pelanggan::delete($id);
-                LogAktivitas::log('Hapus Pelanggan', "Menghapus pelanggan {$id}", Auth::id());
-                Helper::setFlash('success', "Pelanggan {$id} berhasil dihapus.");
+                LogAktivitas::log('Hapus Pelanggan', "Menghapus permanen pelanggan {$name} ({$id})", Auth::id());
+                Helper::setFlash('success', "Pelanggan {$name} berhasil dihapus permanen.");
             } catch (\PDOException $e) {
-                Helper::setFlash('error', "Pelanggan tidak dapat dihapus karena memiliki riwayat pesanan aktif atau selesai.");
+                Helper::setFlash('error', "Gagal menghapus pelanggan {$name}.");
+            }
+            Helper::redirect(Helper::url('pelanggan'));
+        }
+
+        if ($activeOrders > 0 || $unpaidOrders > 0) {
+            $reasons = [];
+            if ($activeOrders > 0) $reasons[] = "{$activeOrders} pesanan masih aktif";
+            if ($unpaidOrders > 0) $reasons[] = "{$unpaidOrders} tagihan belum lunas";
+            Helper::setFlash('error', "Pelanggan {$name} tidak dapat diarsipkan karena masih memiliki " . implode(' dan ', $reasons) . '.');
+            Helper::redirect(Helper::url('pelanggan'));
+        }
+
+        // Semua pesanan sudah selesai & lunas -> Soft-archive agar laporan keuangan tidak rusak
+        Pelanggan::archive($id);
+        LogAktivitas::log('Arsip Pelanggan', "Mengarsipkan pelanggan {$name} ({$id}, {$totalOrder} riwayat transaksi)", Auth::id());
+        Helper::setFlash('success', "Pelanggan {$name} telah diarsipkan (disembunyikan dari daftar & POS, {$totalOrder} riwayat transaksi tetap aman).");
+        Helper::redirect(Helper::url('pelanggan'));
+    }
+
+    public function restore(): void {
+        Auth::requireRole(['Admin']);
+
+        $id = Helper::sanitize($_POST['id_pelanggan'] ?? '');
+        if ($id) {
+            $cust = Pelanggan::findById($id);
+            if ($cust) {
+                Pelanggan::restore($id);
+                LogAktivitas::log('Pulihkan Pelanggan', "Memulihkan pelanggan {$cust['nama_pelanggan']} ({$id})", Auth::id());
+                Helper::setFlash('success', "Pelanggan {$cust['nama_pelanggan']} berhasil dipulihkan ke daftar aktif!");
             }
         }
 
-        Helper::redirect(Helper::url('pelanggan'));
+        Helper::redirect(Helper::url('pelanggan', ['show_archived' => '1']));
     }
 
     public function history(): void {
