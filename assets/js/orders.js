@@ -691,7 +691,7 @@
               </div>
               ${dashLine}
               <div>
-                No. Nota : <strong>${escapeHtml(order.code)}</strong><br>
+                No. Nota : <strong style="font-size: 13.5px; font-weight: 800; color: #000000; letter-spacing: 0.25px;">${escapeHtml(order.code)}</strong><br>
                 Tanggal  : ${date} ${time}<br>
                 Kasir    : ${escapeHtml(order.cashier || 'Kasir Outlet')}<br>
                 Pelanggan: ${escapeHtml(order.customerName)}<br>
@@ -728,7 +728,7 @@
               <div style="text-align: center; font-size: 9.5px; line-height: 1.35;">
                 SYARAT &amp; KETENTUAN:<br>
                 1. Pengambilan wajib membawa nota ini / bukti WA.<br>
-                2. Mohon ambil cucian maksimal 30 hari agar tetap terjaga kerapiannya.<br>
+                2. Mohon ambil cucian maksimal 7 hari agar tetap terjaga kerapiannya.<br>
                 3. Bahan kain yang mudah luntur mohon diinfokan ke kasir sebelumnya.<br>
                 -- Terima Kasih --
               </div>
@@ -736,14 +736,29 @@
           </div>
           <div class="dialog-foot" style="display: flex; justify-content: space-between; align-items: center;">
             <button type="button" class="btn btn-secondary" onclick="window.ORDERS_APP.closeModal()">Tutup</button>
-            <button type="button" class="btn btn-primary" onclick="window.print()">
-              ${getCleanSvg('printer', 14)} <span>Cetak Sekarang</span>
+            <button type="button" class="btn btn-primary" id="btn-orders-send-wa" style="display: inline-flex; align-items: center; gap: 6px; background: #16A34A; border-color: #16A34A;">
+              ${(window.ReceiptShare && window.ReceiptShare.WA_ICON) || ''} <span>Kirim ke WhatsApp</span>
             </button>
           </div>
         </div>
       </div>
     `;
     openModal(modalHtml);
+
+    if (window.ReceiptShare) window.ReceiptShare.preload();
+    const sendWaBtn = document.getElementById('btn-orders-send-wa');
+    sendWaBtn?.addEventListener('click', () => {
+      if (!window.ReceiptShare) return;
+      window.ReceiptShare.sendToWhatsApp({
+        element: '#thermal-receipt-content',
+        phone: order.customerPhone,
+        orderCode: order.code,
+        customerName: order.customerName,
+        total: formatRp(order.subtotal),
+        statusText: order.isPaid ? `Lunas - ${order.paymentMethod}` : 'Bayar saat ambil',
+        button: sendWaBtn
+      });
+    });
   }
 
   function previewThermalSticker(code) {

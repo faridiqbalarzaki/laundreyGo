@@ -37,11 +37,16 @@ class PesananController {
         }
         $orders = Pesanan::getSiapAmbil($rak, $tab);
 
+        // Nota yang baru saja dilunasi (sekali tampil)
+        $receiptShareOrder = $_SESSION['receipt_share_order'] ?? null;
+        unset($_SESSION['receipt_share_order']);
+
         View::render('pesanan/selesai', [
             'title'      => 'Siap Diambil & Rak - LaundryGo',
             'orders'     => $orders,
             'activeRak'  => $rak,
-            'currentTab' => $tab
+            'currentTab' => $tab,
+            'receiptShareOrder' => $receiptShareOrder
         ]);
     }
 
@@ -147,6 +152,9 @@ class PesananController {
                 Helper::setFlash('error', "Gagal memproses pelunasan pesanan {$id}.");
                 Helper::redirect(Helper::url('pesanan', ['action' => 'selesai']));
             }
+
+            // Tandai agar halaman Siap Diambil otomatis menampilkan nota lunas (gambar) untuk dikirim ke WA
+            $_SESSION['receipt_share_order'] = $id;
 
             if (!empty($_POST['pay_only'])) {
                 LogAktivitas::log('Pelunasan Pesanan', "Pesanan {$id} dilunasi di rak pengambilan", Auth::id());

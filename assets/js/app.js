@@ -308,7 +308,11 @@ function renderDrawerData(order) {
 
 function printReceiptFromDrawer() {
     if (currentDrawerOrder) {
-        openPrintModal(currentDrawerOrder.id_pesanan);
+        if (window.ReceiptShare) {
+            window.ReceiptShare.openFromOrderId(currentDrawerOrder.id_pesanan, { title: 'Nota Pesanan' });
+        } else {
+            openPrintModal(currentDrawerOrder.id_pesanan);
+        }
     }
 }
 
@@ -401,7 +405,7 @@ async function loadOrderToThermalPrint(orderId, type = 'receipt') {
                 <span>Telp: 0812-3456-7890</span><br>
                 --------------------------------<br>
                 <div style="text-align:left;font-size:10px;">
-                    No. Nota : <strong>${order.id_pesanan}</strong><br>
+                    No. Nota : <strong style="font-size:13px;font-weight:800;">${order.id_pesanan}</strong><br>
                     Tgl Masuk: ${order.tanggal_masuk_formatted || order.tanggal_masuk}<br>
                     Selesai  : ${order.tanggal_keluar_formatted || order.tanggal_keluar}<br>
                     Pelanggan: <strong>${escapeHtml(order.nama_pelanggan)}</strong> (${order.no_telepon})<br>

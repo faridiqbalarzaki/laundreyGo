@@ -156,7 +156,12 @@
       iconUrl: s.ikon_url || 'assets/img/services/satuan.svg',
       iconBg: s.ikon_bg || ''
     }))
-    .sort((a, b) => a.price - b.price);
+    .sort((a, b) => {
+      const aBed = /bed\s*cover/i.test(a.name) ? 0 : 1;
+      const bBed = /bed\s*cover/i.test(b.name) ? 0 : 1;
+      if (aBed !== bBed) return aBed - bBed;
+      return String(a.id).localeCompare(String(b.id));
+    });
 
   const SERVICES = directRows.map(mapDirectService);
   if (satuanRows.length > 0) {
@@ -414,7 +419,7 @@
                 <div class="keypad-card-clean ${switchAnimClass}">
                   <div class="keypad-display-head">
                     <div class="keypad-head-meta">
-                      <span class="keypad-service-name">${escapeHtmlAttr(activeSrv.name)}</span>
+                      <span class="keypad-service-name">${escapeHtmlAttr(isSatuan && activeSrv.variants ? (activeSrv.variants.find(v => v.id === STATE.posForm.variantId) || activeSrv.variants[0]).name : activeSrv.name)}</span>
                       <span id="keypad-rate-tag" class="keypad-rate-tag num-tabular">${formatRp(appliedRate)}/${activeSrv.unitLabel}</span>
                     </div>
                     <div class="keypad-readout-row">
@@ -1375,7 +1380,7 @@
               </div>
               <div class="receipt-dash-line"></div>
               <div>
-                No. Nota : <strong>${order.code}</strong><br>
+                No. Nota : <strong style="font-size: 13.5px; font-weight: 800; color: #000000; letter-spacing: 0.25px;">${order.code}</strong><br>
                 Tanggal  : ${formatDateTime(order.createdAt)}<br>
                 Kasir    : ${order.cashier || 'Siti Rahayu'}<br>
                 Pelanggan: ${order.customerName}<br>
@@ -1410,7 +1415,7 @@
               <div style="text-align: center; font-size: 9.5px; line-height: 1.3;">
                 SYARAT & KETENTUAN:<br>
                 1. Pengambilan wajib membawa nota ini / bukti WA.<br>
-                2. Mohon ambil cucian maksimal 30 hari agar tetap terjaga kerapiannya.<br>
+                2. Mohon ambil cucian maksimal 7 hari agar tetap terjaga kerapiannya.<br>
                 3. Bahan kain yang mudah luntur mohon diinfokan ke kasir sebelumnya.<br>
                 -- Terima Kasih --
               </div>
@@ -1418,7 +1423,9 @@
           </div>
           <div class="dialog-foot">
             <button type="button" class="btn btn-secondary" id="btn-close-receipt-foot">Tutup</button>
-            <button type="button" class="btn btn-primary" id="btn-print-receipt-direct">Cetak Sekarang</button>
+            <button type="button" class="btn btn-primary" id="btn-print-receipt-direct" style="display: inline-flex; align-items: center; gap: 6px; background: #16A34A; border-color: #16A34A;">
+              ${(window.ReceiptShare && window.ReceiptShare.WA_ICON) || ''} <span>Kirim ke WhatsApp</span>
+            </button>
           </div>
         </div>
       </div>
@@ -1427,8 +1434,22 @@
     document.getElementById('receipt-modal-backdrop')?.addEventListener('click', closeModal);
     document.getElementById('btn-close-receipt')?.addEventListener('click', closeModal);
     document.getElementById('btn-close-receipt-foot')?.addEventListener('click', closeModal);
-    document.getElementById('btn-print-receipt-direct')?.addEventListener('click', () => {
-      window.print();
+    if (window.ReceiptShare) window.ReceiptShare.preload();
+    const sendWaBtn = document.getElementById('btn-print-receipt-direct');
+    sendWaBtn?.addEventListener('click', () => {
+      if (!window.ReceiptShare) {
+        showToast('Modul kirim nota belum termuat. Muat ulang halaman.', 'error');
+        return;
+      }
+      window.ReceiptShare.sendToWhatsApp({
+        element: '#thermal-receipt-content',
+        phone: order.customerPhone,
+        orderCode: order.code,
+        customerName: order.customerName,
+        total: formatRp(order.subtotal),
+        statusText: order.isPaid ? `Lunas - ${order.paymentMethod}` : 'Bayar saat ambil',
+        button: sendWaBtn
+      });
     });
   }
 

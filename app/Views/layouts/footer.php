@@ -3,6 +3,7 @@
     <div id="modal-sandbox"></div>
 
     <!-- Native Scripts -->
+    <script src="<?= \App\Core\Helper::asset('js/receipt-share.js') ?>?v=<?= @filemtime(__DIR__ . '/../../../assets/js/receipt-share.js') ?: '1' ?>"></script>
     <script src="<?= \App\Core\Helper::asset('js/app.js') ?>"></script>
 </body>
 </html>

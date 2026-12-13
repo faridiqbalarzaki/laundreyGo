@@ -166,6 +166,14 @@ $nowTs = time();
                                 </td>
                                 <td style="text-align: center; white-space: nowrap;">
                                     <div style="display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+                                        <?php if ($isLunas): ?>
+                                            <button type="button" class="btn btn-secondary orders-action-btn"
+                                                onclick="window.ReceiptShare && window.ReceiptShare.openFromOrderId('<?= htmlspecialchars($orderId, ENT_QUOTES) ?>', { title: 'Nota Lunas' })"
+                                                title="Kirim nota (gambar) ke WhatsApp pelanggan"
+                                                style="color: #15803D; border-color: #BBF7D0; background: #F0FDF4;">
+                                                Nota WA
+                                            </button>
+                                        <?php endif; ?>
                                         <?php if ($statusDiserahkan): ?>
                                             <span class="orders-delivered-chip">Sudah diserahkan</span>
                                         <?php else: ?>
@@ -454,4 +462,13 @@ if (document.readyState === 'loading') {
 } else {
     initSelesaiPagination();
 }
+
+<?php if (!empty($receiptShareOrder)): ?>
+// Pelunasan baru saja berhasil: tampilkan nota lunas (gambar) agar langsung dikirim ke WA pelanggan
+window.addEventListener('load', () => {
+    if (window.ReceiptShare) {
+        window.ReceiptShare.openFromOrderId(<?= json_encode($receiptShareOrder) ?>, { title: 'Nota Lunas' });
+    }
+});
+<?php endif; ?>
 </script>

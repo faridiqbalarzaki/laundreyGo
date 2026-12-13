@@ -37,7 +37,8 @@ INSERT INTO layanan (id_layanan, nama_layanan, harga, estimasi_waktu, satuan, ik
 ('LAY-03', 'Setrika Saja', 4000, 24, 'kg', 'setrika', 'iron_only', 1, 'KAT-01'),
 ('LAY-04', 'Bed Cover Besar', 25000, 48, 'pcs', 'bed-cover', 'wash_only', 1, 'KAT-02'),
 ('LAY-05', 'Cuci Sepatu Premium', 30000, 72, 'pasang', 'sepatu', 'wash_only', 1, 'KAT-02'),
-('LAY-06', 'Kilat Express 6 Jam', 12000, 6, 'kg', 'kilat', 'wash_iron', 1, 'KAT-03')
+('LAY-06', 'Kilat Express 6 Jam', 12000, 6, 'kg', 'kilat', 'wash_iron', 1, 'KAT-03'),
+('LAY-07', 'Selimut', 15000, 24, 'pcs', 'selimut', 'wash_only', 1, 'KAT-02')
 ON CONFLICT (id_layanan) DO NOTHING;
 
 -- 5. METODE PEMBAYARAN
