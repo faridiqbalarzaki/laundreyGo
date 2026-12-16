@@ -133,3 +133,6 @@ ALTER TABLE detail_pesanan ADD COLUMN IF NOT EXISTS status_item VARCHAR(30) DEFA
 
 -- Unique index: cegah pelanggan ganda dengan identitas (nama + nomor) identik
 CREATE UNIQUE INDEX IF NOT EXISTS uq_pelanggan_nama_telp ON pelanggan (nama_pelanggan, no_telepon);
+
+-- Unique index: cegah layanan ganda (nama case-insensitive)
+CREATE UNIQUE INDEX IF NOT EXISTS uq_layanan_nama_ci ON layanan (LOWER(TRIM(nama_layanan)));
