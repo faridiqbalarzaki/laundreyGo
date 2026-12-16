@@ -219,6 +219,13 @@
                                 <div style="display: flex; flex-direction: column; gap: 6px;">
                                     <?php foreach ($items as $it):
                                         $itStatus = $it['status_item'] ?? $order['status_cucian'] ?? 'Antrean';
+                                        // Parse status|rak bila ada (format: "status|RAK-01" atau hanya "status")
+                                        $itRak = null;
+                                        if (strpos($itStatus, '|') !== false) {
+                                            $parts = explode('|', $itStatus, 2);
+                                            $itStatus = $parts[0];
+                                            $itRak = $parts[1] !== 'N/A' ? $parts[1] : null;
+                                        }
                                         $itPillClass = [
                                             'Antrean'      => 'is-antrean',
                                             'Dicuci'       => 'is-dicuci',
@@ -227,11 +234,15 @@
                                             'Selesai'      => 'is-selesai',
                                         ][$itStatus] ?? 'is-antrean';
                                         $itQtyFmt = rtrim(rtrim(number_format((float)$it['jumlah'], 1, ',', '.'), '0'), ',');
+                                        
+                                        // Tampilkan rak jika ada (biasanya saat status Siap Diambil atau lebih)
+                                        $itRakBadge = $itRak ? '<span style="font-size:0.68rem;color:#0F172A;margin-left:4px;">(Rak ' . htmlspecialchars($itRak, ENT_QUOTES, 'UTF-8') . ')</span>' : '';
                                     ?>
                                         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.78rem;">
                                             <span style="font-weight: 600; color: var(--ink);">
                                                 <?= htmlspecialchars($it['nama_layanan'], ENT_QUOTES, 'UTF-8') ?>
                                                 <span class="num-tabular" style="font-weight: 500; color: var(--ink-muted);">&bull; <?= $itQtyFmt ?> <?= htmlspecialchars(\App\Core\ServiceIcon::formatUnit($it['satuan'] ?? 'kg'), ENT_QUOTES, 'UTF-8') ?></span>
+                                                <?= $itRakBadge ?>
                                             </span>
                                             <span class="tracking-status <?= $itPillClass ?>" style="font-size: 0.68rem; padding: 2px 8px;">
                                                 <?= htmlspecialchars($itStatus, ENT_QUOTES, 'UTF-8') ?>

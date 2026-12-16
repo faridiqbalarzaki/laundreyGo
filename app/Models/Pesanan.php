@@ -224,9 +224,18 @@ class Pesanan {
             $stmt = $pdo->prepare($sql);
             $stmt->execute($params);
 
-            // Sinkronkan status_item pada detail_pesanan saat status pesanan diubah secara global
+            // Sinkronkan status_item pada detail_pesanan saat status pesanan diubah secara global.
+            // Jika status baru adalah 'Antrean'/'Dicuci'/'Disetrika', bersihkan rak (format "status|N/A").
+            // Jika 'Siap Diambil', gunakan rak yang dikirim atau biarkan format status item tanpa merusak format pipe.
+            $itStatusVal = $newStatus;
+            if ($rak === 'clear' || in_array($newStatus, ['Antrean', 'Dicuci', 'Disetrika'])) {
+                $itStatusVal = $newStatus . '|N/A';
+            } elseif ($rak) {
+                $itStatusVal = $newStatus . '|' . $rak;
+            }
+
             $stmtSyncItems = $pdo->prepare("UPDATE detail_pesanan SET status_item = :status WHERE id_pesanan = :id");
-            $stmtSyncItems->execute(['status' => $newStatus, 'id' => $id]);
+            $stmtSyncItems->execute(['status' => $itStatusVal, 'id' => $id]);
 
             // Tambahkan ke riwayat_status
             $idRw = Helper::generateId('RW-', 'riwayat_status', 'id_riwayat', 3);
@@ -288,7 +297,16 @@ class Pesanan {
             $stmtAll = $pdo->prepare("SELECT COALESCE(status_item, 'Antrean') AS st FROM detail_pesanan WHERE id_pesanan = :id_pesanan");
             $stmtAll->execute(['id_pesanan' => $idPesanan]);
             $allStatusesRaw = $stmtAll->fetchAll(\PDO::FETCH_COLUMN);
-            $statuses = array_map(fn($s) => explode('|', $s)[0], $allStatusesRaw);
+            
+            $statuses = [];
+            $rakList = [];
+            foreach ($allStatusesRaw as $s) {
+                $parts = explode('|', $s);
+                $statuses[] = $parts[0];
+                if (isset($parts[1]) && $parts[1] !== 'N/A' && !in_array($parts[1], $rakList)) {
+                    $rakList[] = $parts[1];
+                }
+            }
 
             $allDone = !empty($statuses);
             $hasDone = false;
@@ -319,16 +337,13 @@ class Pesanan {
                 'status' => $aggStatus,
                 'id'     => $idPesanan
             ];
-            if ($rak !== null) {
-                if ($rak === '' || $rak === 'clear' || $rak === false) {
-                    // Jangan hapus lokasi rak jika masih ada layanan lain dalam nota yang sudah siap di rak
-                    if (!$hasDone) {
-                        $updateRakSql = ", lokasi_rak = NULL";
-                    }
-                } else {
-                    $updateRakSql = ", lokasi_rak = :rak";
-                    $orderParams['rak'] = $rak;
-                }
+            
+            // Gabungkan semua rak unik dari tiap item untuk disimpan di kolom pesanan.lokasi_rak
+            if (!empty($rakList)) {
+                $updateRakSql = ", lokasi_rak = :rak";
+                $orderParams['rak'] = implode(', ', $rakList);
+            } elseif ($rak === 'clear' || (!$hasDone && $rak === '')) {
+                $updateRakSql = ", lokasi_rak = NULL";
             }
 
             $stmtOrder = $pdo->prepare("UPDATE pesanan SET status_cucian = :status {$updateRakSql} WHERE id_pesanan = :id");
@@ -474,7 +489,9 @@ class Pesanan {
                 COALESCE((SELECT SUM(dp.jumlah) FROM detail_pesanan dp WHERE dp.id_pesanan = ps.id_pesanan), 1) AS total_berat,
                 COALESCE((SELECT l.satuan FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan LIMIT 1), 'kg') AS satuan,
                 (SELECT STRING_AGG(CONCAT(RTRIM(RTRIM(TO_CHAR(u.total_qty, 'FM999999990.00'), '0'), '.'), ' ', CASE WHEN LOWER(u.satuan) = 'm2' THEN 'm²' ELSE u.satuan END), ', ')
-                 FROM (SELECT l.satuan, SUM(dp.jumlah) AS total_qty FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan GROUP BY l.satuan ORDER BY l.satuan ASC) u) AS ringkasan_muatan
+                 FROM (SELECT l.satuan, SUM(dp.jumlah) AS total_qty FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan GROUP BY l.satuan ORDER BY l.satuan ASC) u) AS ringkasan_muatan,
+                COALESCE((SELECT JSON_AGG(JSON_BUILD_OBJECT('id_detail', dp.id_detail, 'nama_layanan', l.nama_layanan, 'jumlah', dp.jumlah, 'satuan', l.satuan, 'harga_satuan', dp.harga_satuan, 'ikon', l.ikon, 'status_item', COALESCE(dp.status_item, ps.status_cucian)) ORDER BY dp.id_detail ASC)
+                 FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan), '[]') AS items_json
                 FROM pesanan ps
                 JOIN pelanggan p ON ps.id_pelanggan = p.id_pelanggan
                 WHERE $statusCondition";

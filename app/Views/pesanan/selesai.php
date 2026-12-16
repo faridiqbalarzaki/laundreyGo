@@ -88,7 +88,29 @@ $nowTs = time();
                             $satuanVal = ServiceIcon::formatUnit($order['satuan'] ?? 'kg');
                             $serviceSub = !empty($order['ringkasan_muatan']) ? $order['ringkasan_muatan'] : "{$beratVal} {$satuanVal}";
                             $payMethod = !empty($order['metode_bayar']) ? $order['metode_bayar'] : ($isLunas ? 'Tunai' : '');
-                            $rakLocation = !empty($order['lokasi_rak']) ? $order['lokasi_rak'] : 'Belum di rak';
+                            
+                            // Ambil list rak unik dari semua item layanan
+                            $rakList = [];
+                            if (!empty($order['items_json'])) {
+                                $items = json_decode($order['items_json'], true) ?: [];
+                                foreach ($items as $it) {
+                                    $itStatus = $it['status_item'] ?? '';
+                                    if (strpos($itStatus, '|') !== false) {
+                                        $parts = explode('|', $itStatus);
+                                        $rakName = trim($parts[1] ?? '');
+                                        if ($rakName && $rakName !== 'N/A' && !in_array($rakName, $rakList)) {
+                                            $rakList[] = $rakName;
+                                        }
+                                    }
+                                }
+                            }
+                            
+                            // Jika list rak kosong, pakai dari kolom pesanan.lokasi_rak
+                            if (empty($rakList) && !empty($order['lokasi_rak'])) {
+                                $rakList = array_filter(array_map('trim', explode(',', $order['lokasi_rak'])));
+                            }
+                            
+                            $rakLocation = !empty($rakList) ? implode(' ', $rakList) : 'Belum di rak';
                             $custName = $order['nama_pelanggan'] ?? 'Pelanggan Umum';
                             $waMessage = urlencode("Halo {$custName}, cucian Anda dengan nomor nota {$orderId} sudah selesai dan siap diambil di LaundryGo ({$rakLocation}). Total tagihan: " . ($isLunas ? 'Lunas' : \App\Core\Helper::rupiah($order['total_harga'] ?? 0)) . ". Terima kasih!");
                             $waHref = $hasValidWa ? "https://wa.me/{$waClean}?text={$waMessage}" : '';
