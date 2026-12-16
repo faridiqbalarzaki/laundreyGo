@@ -192,8 +192,8 @@ if ($isHariActive) {
                 </div>
             </div>
             <div style="padding-top: 12px; border-top: 1px solid #F1F5F9; display: flex; justify-content: flex-end;">
-                <a href="<?= \App\Core\Helper::url('pesanan') ?>" class="btn-outline-neutral" style="height: 32px; font-size: 0.76rem; padding: 0 12px;">
-                    Lihat Daftar Pesanan
+                <a href="<?= \App\Core\Helper::url('dashboard') ?>" class="btn-outline-neutral" style="height: 32px; font-size: 0.76rem; padding: 0 12px;">
+                    Lihat Dashboard
                 </a>
             </div>
         </div>

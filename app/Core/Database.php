@@ -44,9 +44,9 @@ class Database {
                     <hr style='border:0;border-top:1px solid #fca5a5;margin:15px 0;'>
                     <p><strong>Langkah penyelesaian:</strong></p>
                     <ol style='padding-left:20px;line-height:1.6;'>
-                        <li>Pastikan PostgreSQL sudah berjalan di Laragon (Port 5432).</li>
-                        <li>Pastikan database <code>db_laundryGo</code> sudah dibuat.</li>
-                        <li>Pastikan user <code>postgres</code> tersedia.</li>
+                        <li>Pastikan service PostgreSQL sudah berjalan (cek port di <code>config/database.php</code>).</li>
+                        <li>Pastikan database <code>" . htmlspecialchars($config['database']) . "</code> sudah ada.</li>
+                        <li>Pastikan user/password di <code>config/database.php</code> benar.</li>
                     </ol>
                 </div>");
             }

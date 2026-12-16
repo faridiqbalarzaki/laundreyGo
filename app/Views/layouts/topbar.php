@@ -102,9 +102,7 @@ $notifCount = count($storeNotifications);
                 <!-- Footer -->
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 8px; border-top: 1px solid #F1F5F9; font-size: 0.72rem;">
                     <span style="color: #64748B;">Klik Kabari untuk konfirmasi WA</span>
-                    <?php if (\App\Core\Auth::isAdmin()): ?>
-                        <a href="<?= \App\Core\Helper::url('pesanan') ?>" style="color: #0284C7; font-weight: 700; text-decoration: none;">Lihat Daftar Pesanan &rarr;</a>
-                    <?php else: ?>
+                    <?php if (!\App\Core\Auth::isAdmin()): ?>
                         <a href="<?= \App\Core\Helper::url('pesanan', ['action' => 'selesai']) ?>" style="color: #0284C7; font-weight: 700; text-decoration: none;">Lihat Cucian Selesai &rarr;</a>
                     <?php endif; ?>
                 </div>

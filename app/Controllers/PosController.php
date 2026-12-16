@@ -8,7 +8,6 @@ use App\Core\View;
 use App\Models\Pelanggan;
 use App\Models\Layanan;
 use App\Models\Pesanan;
-use App\Models\LogAktivitas;
 
 class PosController {
     public function index(): void {
@@ -230,7 +229,6 @@ class PosController {
         $idPesanan = Pesanan::create($orderData, $itemsData, $paymentData);
 
         if ($idPesanan) {
-            LogAktivitas::log('Transaksi POS', "Membuat pesanan baru {$idPesanan} untuk pelanggan {$idPelanggan}", Auth::id());
 
             if ($jsonData) {
                 Helper::jsonResponse([
@@ -307,8 +305,6 @@ class PosController {
             error_log('Create customer error: ' . $e->getMessage());
             Helper::jsonResponse(['success' => false, 'message' => 'Gagal menyimpan pelanggan baru ke database.'], 500);
         }
-
-        LogAktivitas::log('Tambah Pelanggan', "Menambahkan pelanggan baru {$nama} ({$id}) dari POS", Auth::id());
 
         Helper::jsonResponse([
             'success'  => true,

@@ -5,7 +5,6 @@ use App\Core\Auth;
 use App\Core\Helper;
 use App\Core\View;
 use App\Models\Anggota;
-use App\Models\LogAktivitas;
 
 class PenggunaController {
     public function index(): void {
@@ -68,7 +67,6 @@ class PenggunaController {
             'id_role'      => $role
         ]);
 
-        LogAktivitas::log('Tambah Pengguna', "Menambahkan user {$username} ({$id})", Auth::id());
         Helper::setFlash('success', "Pengguna {$nama} berhasil ditambahkan!");
         Helper::redirect(Helper::url('pengguna'));
     }
@@ -127,7 +125,6 @@ class PenggunaController {
             'id_role'      => $role
         ]);
 
-        LogAktivitas::log('Edit Pengguna', "Mengubah data user {$id}", Auth::id());
         Helper::setFlash('success', "Data pengguna {$nama} berhasil diperbarui!");
         Helper::redirect(Helper::url('pengguna'));
     }
@@ -144,7 +141,6 @@ class PenggunaController {
         if ($id) {
             try {
                 Anggota::delete($id);
-                LogAktivitas::log('Hapus Pengguna', "Menghapus user {$id}", Auth::id());
                 Helper::setFlash('success', "Pengguna {$id} berhasil dihapus.");
             } catch (\PDOException $e) {
                 Helper::setFlash('error', "Akun pengguna tidak dapat dihapus karena memiliki riwayat transaksi/aktivitas operasional. Anda dapat menonaktifkan status akun.");
@@ -169,7 +165,6 @@ class PenggunaController {
             $sql = "UPDATE anggota SET status_aktif = :st WHERE id_anggota = :id";
             \App\Core\Database::execute($sql, ['st' => $newStatus, 'id' => $id]);
             $label = $newStatus == 1 ? 'diaktifkan kembali' : 'dinonaktifkan';
-            LogAktivitas::log('Toggle Pengguna', "Akun {$user['nama_anggota']} ({$id}) {$label}", Auth::id());
             Helper::setFlash('success', "Status akun {$user['nama_anggota']} berhasil {$label}!");
         } else {
             Helper::setFlash('error', "Pengguna tidak ditemukan.");

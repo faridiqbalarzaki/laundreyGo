@@ -5,7 +5,6 @@ use App\Core\Auth;
 use App\Core\Helper;
 use App\Core\View;
 use App\Models\Pelanggan;
-use App\Models\LogAktivitas;
 
 class PelangganController {
     public function index(): void {
@@ -59,7 +58,6 @@ class PelangganController {
             'no_telepon'     => $telp
         ]);
 
-        LogAktivitas::log('Tambah Pelanggan', "Menambahkan pelanggan baru {$nama} ({$id})", Auth::id());
         Helper::setFlash('success', "Pelanggan {$nama} berhasil ditambahkan!");
         Helper::redirect(Helper::url('pelanggan'));
     }
@@ -101,7 +99,6 @@ class PelangganController {
             'no_telepon'     => $telp
         ]);
 
-        LogAktivitas::log('Edit Pelanggan', "Mengubah data pelanggan {$id}", Auth::id());
         Helper::setFlash('success', "Data pelanggan {$nama} berhasil diperbarui!");
         Helper::redirect(Helper::url('pelanggan'));
     }
@@ -134,7 +131,6 @@ class PelangganController {
         if ($totalOrder === 0) {
             try {
                 Pelanggan::delete($id);
-                LogAktivitas::log('Hapus Pelanggan', "Menghapus permanen pelanggan {$name} ({$id})", Auth::id());
                 Helper::setFlash('success', "Pelanggan {$name} berhasil dihapus permanen.");
             } catch (\PDOException $e) {
                 Helper::setFlash('error', "Gagal menghapus pelanggan {$name}.");
@@ -152,7 +148,6 @@ class PelangganController {
 
         // Semua pesanan sudah selesai & lunas -> Soft-archive agar laporan keuangan tidak rusak
         Pelanggan::archive($id);
-        LogAktivitas::log('Arsip Pelanggan', "Mengarsipkan pelanggan {$name} ({$id}, {$totalOrder} riwayat transaksi)", Auth::id());
         Helper::setFlash('success', "Pelanggan {$name} telah diarsipkan (disembunyikan dari daftar & POS, {$totalOrder} riwayat transaksi tetap aman).");
         Helper::redirect(Helper::url('pelanggan'));
     }
@@ -165,7 +160,6 @@ class PelangganController {
             $cust = Pelanggan::findById($id);
             if ($cust) {
                 Pelanggan::restore($id);
-                LogAktivitas::log('Pulihkan Pelanggan', "Memulihkan pelanggan {$cust['nama_pelanggan']} ({$id})", Auth::id());
                 Helper::setFlash('success', "Pelanggan {$cust['nama_pelanggan']} berhasil dipulihkan ke daftar aktif!");
             }
         }

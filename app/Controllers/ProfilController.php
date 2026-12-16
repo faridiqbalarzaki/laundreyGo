@@ -5,7 +5,6 @@ use App\Core\Auth;
 use App\Core\View;
 use App\Core\Helper;
 use App\Models\Anggota;
-use App\Models\LogAktivitas;
 
 class ProfilController {
     /**
@@ -69,7 +68,6 @@ class ProfilController {
         // Simpan hash kata sandi baru ke database PostgreSQL
         $updated = Anggota::updatePassword($user['id_anggota'], $newPassword);
         if ($updated) {
-            LogAktivitas::log('Ubah Kata Sandi', "Pengguna {$user['username']} ({$user['id_anggota']}) berhasil memperbarui kata sandi akun", $user['id_anggota']);
             Helper::setFlash('success', 'Kata sandi akun Anda berhasil diperbarui!');
         } else {
             Helper::setFlash('error', 'Gagal memperbarui kata sandi di database.');
@@ -132,7 +130,6 @@ class ProfilController {
         }
 
         $_SESSION['user']['nama_anggota'] = $nama;
-        LogAktivitas::log('Edit Profil', "Petugas {$currentUser['username']} ({$uid}) memperbarui profil" . ($newPassword !== '' ? ' & kata sandi' : ''), $uid);
 
         Helper::jsonResponse([
             'success' => true,

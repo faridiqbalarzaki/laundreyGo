@@ -5,7 +5,6 @@ use App\Core\Auth;
 use App\Core\Helper;
 use App\Core\View;
 use App\Models\Pesanan;
-use App\Models\LogAktivitas;
 
 class PesananController {
     public function index(): void {
@@ -103,7 +102,6 @@ class PesananController {
         $success = Pesanan::updateStatus($id, $status, Auth::id(), $catatan, $rak);
 
         if ($success) {
-            LogAktivitas::log('Update Status Pesanan', "Pesanan {$id} diubah ke {$status}", Auth::id());
             if ($isAjax) {
                 Helper::jsonResponse(['success' => true, 'message' => "Status pesanan {$id} berhasil diubah ke {$status}."]);
             }
@@ -157,7 +155,6 @@ class PesananController {
             $_SESSION['receipt_share_order'] = $id;
 
             if (!empty($_POST['pay_only'])) {
-                LogAktivitas::log('Pelunasan Pesanan', "Pesanan {$id} dilunasi di rak pengambilan", Auth::id());
                 Helper::setFlash('success', "Pembayaran pesanan {$id} berhasil dilunasi! Silakan klik Serahkan untuk menyerahkan cucian.");
                 Helper::redirect(Helper::url('pesanan', ['action' => 'selesai']));
             }
@@ -166,7 +163,6 @@ class PesananController {
         // Update status menjadi 'Selesai' (Sudah diambil pelanggan)
         Pesanan::updateStatus($id, 'Selesai', Auth::id(), 'Pesanan telah diambil oleh pelanggan');
 
-        LogAktivitas::log('Pengambilan Pesanan', "Pesanan {$id} diambil oleh pelanggan", Auth::id());
         Helper::setFlash('success', "Pesanan {$id} berhasil diserahkan ke pelanggan dan diarsipkan ke Daftar Pesanan.");
         Helper::redirect(Helper::url('pesanan', ['action' => 'selesai']));
     }
@@ -194,7 +190,6 @@ class PesananController {
         }
 
         $ts = strtotime($notifiedAt) ?: time();
-        LogAktivitas::log('Notifikasi WA', "Mengirim kabar WhatsApp pengambilan cucian untuk nota {$id}", Auth::id());
 
         Helper::jsonResponse([
             'success'      => true,

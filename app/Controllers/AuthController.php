@@ -5,7 +5,6 @@ use App\Core\Auth;
 use App\Core\Helper;
 use App\Core\View;
 use App\Models\Anggota;
-use App\Models\LogAktivitas;
 
 class AuthController {
     /**
@@ -43,7 +42,6 @@ class AuthController {
 
         if ($user) {
             Auth::login($user);
-            LogAktivitas::log('Login', 'User login ke sistem dari IP ' . ($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'), $user['id_anggota']);
             
             Helper::setFlash('success', 'Selamat datang kembali, ' . $user['nama_anggota'] . '!');
 
@@ -65,7 +63,6 @@ class AuthController {
      */
     public function logout(): void {
         if (Auth::check()) {
-            LogAktivitas::log('Logout', 'User keluar dari sistem', Auth::id());
         }
         Auth::logout();
         Helper::redirect(Helper::url('login'));

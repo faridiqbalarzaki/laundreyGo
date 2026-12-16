@@ -6,7 +6,6 @@ use App\Core\Helper;
 use App\Core\ServiceIcon;
 use App\Core\View;
 use App\Models\Layanan;
-use App\Models\LogAktivitas;
 
 class LayananController {
     private const ALLOWED_UNITS = ['kg', 'pcs', 'pasang', 'm2'];
@@ -78,7 +77,6 @@ class LayananController {
             'alur_pengerjaan' => $alurMode
         ]);
 
-        LogAktivitas::log('Tambah Layanan', "Menambahkan layanan baru {$nama} ({$id}, Rp " . number_format($harga, 0, ',', '.') . "/{$satuan})", Auth::id());
         Helper::setFlash('success', "Layanan {$nama} berhasil ditambahkan!");
         Helper::redirect(Helper::url('layanan'));
     }
@@ -136,7 +134,6 @@ class LayananController {
             'alur_pengerjaan' => $alurMode
         ]);
 
-        LogAktivitas::log('Edit Layanan', "Mengubah data layanan {$nama} ({$id})", Auth::id());
         Helper::setFlash('success', "Tarif & layanan {$nama} berhasil diperbarui!");
         Helper::redirect(Helper::url('layanan'));
     }
@@ -160,7 +157,6 @@ class LayananController {
 
             try {
                 Layanan::delete($id);
-                LogAktivitas::log('Hapus Layanan', "Menghapus layanan {$item['nama_layanan']} ({$id})", Auth::id());
                 Helper::setFlash('success', "Layanan {$item['nama_layanan']} berhasil dihapus permanen.");
             } catch (\PDOException $e) {
                 Helper::setFlash('error', "Layanan tidak dapat dihapus permanen karena terhubung dengan data pesanan. Silakan nonaktifkan status layanan.");
@@ -181,7 +177,6 @@ class LayananController {
             $sql = "UPDATE layanan SET status_aktif = :st WHERE id_layanan = :id";
             \App\Core\Database::execute($sql, ['st' => $newStatus, 'id' => $id]);
             $label = $newStatus == 1 ? 'diaktifkan kembali' : 'dinonaktifkan';
-            LogAktivitas::log('Toggle Layanan', "Layanan {$item['nama_layanan']} ({$id}) {$label}", Auth::id());
             Helper::setFlash('success', "Layanan {$item['nama_layanan']} berhasil {$label}!");
         } else {
             Helper::setFlash('error', "Layanan tidak ditemukan.");

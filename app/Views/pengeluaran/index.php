@@ -107,11 +107,11 @@ if ($activeKategori !== 'Semua') {
                     </div>
 
                     <div style="display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <div class="period-pills-group" role="group" aria-label="Filter bulan pengeluaran">
+                        <div class="period-pills-group" role="group" aria-label="Filter bulan pengeluaran" style="display:flex; gap:4px;">
                             <a href="<?= \App\Core\Helper::url('pengeluaran', ['kategori' => $activeKategori, 'bulan' => 'semua']) ?>"
-                               class="period-pill-btn <?= ($activeBulan === 'semua') ? 'active' : '' ?>">Semua Bulan</a>
+                               class="period-pill-btn <?= ($activeBulan === 'semua') ? 'active' : '' ?>" style="min-width: 90px;">Semua Bulan</a>
                             <a href="<?= \App\Core\Helper::url('pengeluaran', ['kategori' => $activeKategori, 'bulan' => date('Y-m')]) ?>"
-                               class="period-pill-btn <?= ($activeBulan === date('Y-m')) ? 'active' : '' ?>">Bulan Ini</a>
+                               class="period-pill-btn <?= ($activeBulan === date('Y-m')) ? 'active' : '' ?>" style="min-width: 80px;">Bulan Ini</a>
                         </div>
                         <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; color: #475569; font-weight: 500;">
                             <span>Bulan:</span>
@@ -138,9 +138,9 @@ if ($activeKategori !== 'Semua') {
                             $nominalInt = (int)round((float)$item['jumlah']);
                         ?>
                             <div class="expense-row-card" data-cat="<?= htmlspecialchars($kName) ?>">
-                                <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+                                <div class="expense-row-left">
                                     <div class="expense-icon-box"><?= $catIcon(17, $kName) ?></div>
-                                    <div style="min-width: 0;">
+                                    <div style="min-width: 0; flex: 1;">
                                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                             <span class="exp-title-text" style="font-weight: 600; font-size: 0.86rem; color: #0F172A;">
                                                 <?= htmlspecialchars($item['keterangan']) ?>
@@ -155,11 +155,11 @@ if ($activeKategori !== 'Semua') {
                                     </div>
                                 </div>
 
-                                <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0; flex-wrap: wrap;">
-                                    <span class="num-tabular" style="font-size: 0.92rem; font-weight: 700; color: #0F172A;">
+                                <div class="expense-row-right">
+                                    <span class="num-tabular" style="font-size: 0.92rem; font-weight: 700; color: #0F172A; min-width: 90px; text-align: right;">
                                         <?= \App\Core\Helper::rupiah($item['jumlah']) ?>
                                     </span>
-                                    <div style="display: inline-flex; align-items: center; gap: 6px;">
+                                    <div style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;">
                                         <button type="button" class="expense-btn-sm"
                                             onclick="openEditExpenseModal(<?= htmlspecialchars(json_encode([
                                                 'id' => $item['id_pengeluaran'],

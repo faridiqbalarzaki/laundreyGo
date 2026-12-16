@@ -6,6 +6,7 @@
 ---
 
 ## 📋 Daftar Isi
+
 1. [Tentang Proyek](#tentang-proyek)
 2. [Fitur Unggulan Sistem](#fitur-unggulan-sistem)
 3. [Akun Login Bawaan (Demo)](#akun-login-bawaan-demo)
@@ -17,6 +18,7 @@
 ---
 
 ## 🎯 Tentang Proyek
+
 Aplikasi ini dikembangkan untuk mendigitalkan seluruh siklus bisnis pada **Adi Laundry (Karangploso, Malang)**, mulai dari kasir penerimaan pakaian, alur kerja operator mesin & setrika uap di lantai produksi, penataan di rak penyimpanan, hingga penyerahan cucian ke pelanggan dan laporan keuangan berkala.
 
 Tampilan antarmuka (UI/UX) mengadopsi tema modern **Aqua Fresh** dengan sistem komponen native murni tanpa library CSS berat seperti Bootstrap maupun Tailwind.
@@ -26,14 +28,13 @@ Tampilan antarmuka (UI/UX) mengadopsi tema modern **Aqua Fresh** dengan sistem k
 ## ⚡ Fitur Unggulan Sistem
 
 ### 1. 🛒 Kasir Point of Sale (POS) — `?page=pos`
+
 - **Pencarian Cepat Pelanggan** secara realtime (auto-complete) + tombol shortcut **`N`** untuk tambah pelanggan baru secara instan.
 - **Katalog Layanan Laundry Multi-Kategori** (Kiloan, Satuan/Bed Cover/Sepatu, Express Kilat).
-- **Keranjang Dinamis Multi-Item**:
-  - Penambahan & pengurangan berat (kg) / jumlah (pcs) dengan tombol step `+0.5` / `-0.5` atau ketik manual.
-  - Perhitungan SLA (estimasi tanggal & jam selesai) secara otomatis.
-  - Opsi prioritas **⚡ Kilat (Express 6 Jam)** dengan badge khusus.
-  - Pilihan aroma parfum: *Ocean Fresh, Floral Romantic, Sweet Berry, Lavender Care, atau Tanpa Parfum*.
-  - Input catatan khusus cucian dengan **Quick Chips** (*+ Pisah Putih, + No Parfum, + Baju Luntur, + Gantungan*).
+- **Perhitungan SLA (Estimasi Waktu Selesai)**: secara otomatis menghitung estimasi tanggal & jam selesai berdasarkan pilihan layanan.
+- **Opsi Prioritas ⚡ Kilat (Express 6 Jam)**: badge khusus dan flag `is_kilat` di sistem.
+- **Pilihan Aroma Parfum**: Ocean Fresh, Floral Romantic, Sweet Berry, Lavender Care, atau Tanpa Parfum.
+- **Input Catatan Khusus Cucian** dengan **Quick Chips** (*+ Pisah Putih, + No Parfum, + Baju Luntur, + Gantungan*).
 - **Pembayaran Fleksibel**:
   - Pilihan **Bayar Sekarang (Lunas)** vs **Bayar Saat Ambil (Belum Lunas)**.
   - Metode bayar: Tunai, Transfer, E-Wallet.
@@ -44,48 +45,57 @@ Tampilan antarmuka (UI/UX) mengadopsi tema modern **Aqua Fresh** dengan sistem k
   - `N`: Tambah pelanggan baru.
   - `/`: Fokus ke kotak pencarian pelanggan.
   - `Esc`: Tutup modal / drawer aktif.
+  - `Alt + P`: Isi total tagihan ke kas instantly.
 
 ### 2. 📊 Bento-Grid Dashboard — `?page=dashboard`
+
 - **4 Kartu Metrik Utama**: Omzet Kas Masuk Hari Ini, Antrean Produksi Aktif, Siap Diambil di Rak, dan Total Piutang Belum Lunas.
 - **Grafik Interaktif 14 Hari (SVG Native)**: Membandingkan tren omzet penjualan vs biaya pengeluaran operasional secara visual tanpa library chart eksternal.
 - **Kartu Antrean Prioritas / Kilat**: Menampilkan countdown SLA tersisa sebelum batas waktu terlewati (*overdue*).
 - **Daftar Pesanan Terkini**: Tabel ringkas dengan akses satu klik ke drawer rincian.
+- **Notifikasi Gerai Real-Time** (samping kanan header): Menampilkan pesanan dengan status *Siap Diambil* belum WA-notified & >24 jam; tombol **Tandai Dibaca** hanya hide UI; refresh bisa munculkan lagi (by design).
 
 ### 3. 🏭 Lantai Produksi (Operator Floor) — `?page=produksi`
+
 - Mengadopsi tampilan antarmuka ramah mobile/tablet operator:
   - **Tahap 1: Menunggu Dicuci (Antrean)** &rarr; Tombol aksi *Mulai Cuci (Mesin)*.
-  - **Tahap 2: Sedang Dicuci** &rarr; Tombol aksi *Selesai Cuci &rarr; Setrika Uap*.
+  - **Tahap 2: Sedang Dicuci** &rarr; Tombol aksi *Selesaikan Cuci &rarr; Setrika Uap*.
   - **Tahap 3: Sedang Disetrika & Packing** &rarr; Modal pemilihan nomor rak penyimpanan (*Rak A1, A2, B1, B2, C1, Gantungan*).
 - Setiap perpindahan status otomatis tercatat di tabel `riwayat_status` lengkap dengan timestamp dan nama petugas.
+- **Gate Label Produksi (Client-side)**: Status "label dicek/cetak" disimpan `localStorage` (`laundrygo_printed_labels`) per device/browser; label harus dicetak/dibaca sebelum tombol proses utama (*Mulai Cuci / Mulai Setrika*) aktif. Tombol "Lanjutkan Proses" dihapus.
+- **Cetak Label**: Modal label punya tombol **Cetak Label**; `printLabelDirect()` -> `markLabelPrinted(cardKey)` + close modal + `window.print()`.
 
 ### 4. 🗄️ Cucian Selesai & Rak Pengambilan — `?page=pesanan&action=selesai`
+
 - Filter cepat berdasarkan nomor rak (*Semua Rak, Rak A1, A2, B1, B2, C1, dll.*).
 - Penyerahan cucian ke pelanggan: jika pesanan berstatus *Belum Lunas*, sistem otomatis menampilkan form pelunasan uang kasir & hitung kembalian sebelum status berubah menjadi *Selesai*.
 - Tombol kirim pesan WhatsApp otomatis ke nomor pelanggan memberitahukan bahwa cucian siap diambil.
 
 ### 5. 📑 Rincian Pesanan (Interactive Side Drawer) — `?page=pesanan&action=detail`
+
 - Slide drawer dari sisi kanan layar tanpa reload halaman (menggunakan Fetch API native).
 - Menampilkan rincian layanan, timeline status pengerjaan, informasi pembayaran, dan tombol cetak ulang nota.
 
 ### 6. 💰 Buku Pengeluaran Operasional — `?page=pengeluaran`
+
 - Pencatatan biaya detergen cair, parfum, listrik/air ruko, gaji karyawan, dan servis mesin.
 - Filter per bulan dan per kategori pengeluaran.
 - Rekapitulasi total belanja operasional.
 
-### 7. 📈 Laporan Keuangan & Penjualan — `?page=laporan`
-- Filter kustom rentang tanggal (*Start Date* s/d *End Date*).
-- Total Omzet, Total Pengeluaran, dan **Laba Bersih (Net Profit)**.
-- Rincian penerimaan kas per metode pembayaran (Tunai vs Transfer vs E-Wallet).
-- Rincian volume dan pendapatan per jenis layanan laundry.
-- Tombol cetak / export ke format PDF bersih (*print stylesheet*).
+### 7. 🔍 Pelacakan Publik Tanpa Login — `?page=tracking`
 
-### 8. 🔍 Pelacakan Publik Tanpa Login — `?page=tracking`
 - Pelanggan dapat membuka link pelacakan langsung: `index.php?page=tracking&nota=LG-261114-001`.
 - Menampilkan visual progress bar status (*Antrean &rarr; Dicuci &rarr; Disetrika &rarr; Siap Diambil &rarr; Selesai*), nomor rak, dan estimasi waktu selesai.
+
+### 8. 👤 Profil Staf — `?page=profil`
+
+- Update password akun staf.
+- Update data petugas (nama, role) untuk admin.
 
 ---
 
 ## 🔑 Akun Login Bawaan (Demo)
+
 Sistem memiliki 3 role akses yang telah dikonfigurasi:
 
 | Role | Username | Password | Hak Akses Halaman |
@@ -99,22 +109,24 @@ Sistem memiliki 3 role akses yang telah dikonfigurasi:
 ## 🚀 Persyaratan & Cara Menjalankan
 
 ### Persyaratan Sistem:
+
 1. **PHP >= 8.1** dengan ekstensi `pdo_pgsql` aktif (sudah diaktifkan di Laragon).
 2. **PostgreSQL Database** (PostgreSQL 14, 15, 16, atau 17 di Laragon).
 3. Web Server: **Apache (Laragon)** atau **PHP Built-in Server**.
 
 ### Langkah Menjalankan:
+
 1. **Pastikan PostgreSQL Berjalan di Laragon**:
-   - Buka aplikasi Laragon, klik tombol **Start All** (memastikan Apache, MySQL, dan PostgreSQL aktif).
+   - Buka aplikasi Laragon, klik tombol **Start All** (memastikan Apache, PostgreSQL aktif).
 2. **Migrasi Database Otomatis**:
    - Buka terminal / command prompt di folder proyek:
      ```bash
-     cd D:\laragon\www\Laundrey
+     cd D:\laragon\www\laundreyfinal
      php database/migrate.php
      ```
-   - Skrip ini akan otomatis membuat database `laundrygo_db`, membuat semua tabel PostgreSQL sesuai ERD, dan mengisi data awal (*seed*).
+   - Skrip ini akan otomatis membuat database `db_laundryGo`, membuat semua tabel PostgreSQL sesuai ERD, dan mengisi data awal (*seed*).
 3. **Buka di Browser**:
-   - Akses URL: `http://localhost/Laundrey`
+   - Akses URL: `http://localhost:8000`
    - Atau jika menggunakan PHP built-in server:
      ```bash
      php -S localhost:8000
@@ -124,10 +136,11 @@ Sistem memiliki 3 role akses yang telah dikonfigurasi:
 ---
 
 ## 🗄️ Skema Database (ERD PostgreSQL)
-Database dirancang sesuai dengan diagram ERD yang diberikan dan diperluas untuk mencakup kebutuhan operasional laundry modern:
 
-```
-[ROLE] ──< [ANGGOTA] ──< [LOG_AKTIVITAS]
+Database dirancang sesuai dengan diagram ERD yang diberikan dan diperluas untuk mencakup kebutuhan operasional laundry modern. Tabel berikut sudah **remove** `log_aktivitas`, `keranjang`, dan `kode_keranjang`; field `alamat` sudah ditambahkan ke tabel `pelanggan`.
+
+```text
+[ROLE] ──< [ANGGOTA] ──< [PELANGGAN]
                │
                ├──< [PESANAN] >── [PELANGGAN]
                │        │
@@ -138,27 +151,27 @@ Database dirancang sesuai dengan diagram ERD yang diberikan dan diperluas untuk 
                └──< [PENGELUARAN] >── [KATEGORI_PENGELUARAN]
 ```
 
-### Relasi Tabel:
+### Tabel Tersisa (Setelah pembersihan):
+
 1. `role`: `id_role` (PK), `nama_role`
 2. `anggota`: `id_anggota` (PK), `username`, `password`, `nama_anggota`, `status_aktif`, `id_role` (FK)
-3. `log_aktivitas`: `id_log` (PK), `aktivitas`, `waktu_aktivitas`, `keterangan`, `id_anggota` (FK)
-4. `pelanggan`: `id_pelanggan` (PK), `nama_pelanggan`, `no_telepon`, `alamat`
-5. `kategori_layanan`: `id_kategori` (PK), `nama_kategori`, `deskripsi`, `status_aktif`
-6. `layanan`: `id_layanan` (PK), `nama_layanan`, `harga`, `estimasi_waktu`, `satuan`, `status_aktif`, `id_kategori` (FK)
-7. `pesanan`: `id_pesanan` (PK), `tanggal_masuk`, `tanggal_keluar`, `status_cucian`, `total_harga`, `status_pembayaran`, `lokasi_rak`, `catatan_khusus`, `parfum`, `is_kilat`, `id_pelanggan` (FK), `id_anggota` (FK)
-8. `detail_pesanan`: `id_detail` (PK), `jumlah`, `harga_satuan`, `id_pesanan` (FK), `id_layanan` (FK)
-9. `metode_pembayaran`: `id_metode` (PK), `nama_metode`
-10. `pembayaran`: `id_pembayaran` (PK), `tanggal_pembayaran`, `jumlah_bayar`, `uang_kembalian`, `id_pesanan` (FK), `id_metode` (FK), `id_anggota` (FK)
-11. `kategori_pengeluaran`: `id_kategori_pengeluaran` (PK), `nama_kategori`, `deskripsi`
-12. `pengeluaran`: `id_pengeluaran` (PK), `tanggal_pengeluaran`, `keterangan`, `jumlah`, `id_anggota` (FK), `id_kategori_pengeluaran` (FK)
-13. `riwayat_status`: `id_riwayat` (PK), `status`, `waktu_status`, `keterangan`, `id_pesanan` (FK), `id_anggota` (FK)
+3. `pelanggan`: `id_pelanggan` (PK), `nama_pelanggan`, `no_telepon`, `alamat` **(ditambahkan)**
+4. `kategori_layanan`: `id_kategori` (PK), `nama_kategori`, `deskripsi`, `status_aktif`
+5. `layanan`: `id_layanan` (PK), `nama_layanan`, `harga`, `estimasi_waktu`, `satuan`, `status_aktif`, `id_kategori` (FK)
+6. `pesanan`: `id_pesanan` (PK), `tanggal_masuk`, `tanggal_keluar`, `status_cucian`, `total_harga`, `status_pembayaran`, `lokasi_rak`, `catatan_khusus`, `parfum`, `is_kilat`, `id_pelanggan` (FK), `id_anggota` (FK)
+7. `detail_pesanan`: `id_detail` (PK), `jumlah`, `harga_satuan`, `id_pesanan` (FK), `id_layanan` (FK) — **tanpa** `kode_keranjang`
+8. `metode_pembayaran`: `id_metode` (PK), `nama_metode`
+9. `pembayaran`: `id_pembayaran` (PK), `tanggal_pembayaran`, `jumlah_bayar`, `uang_kembalian`, `id_pesanan` (FK), `id_metode` (FK), `id_anggota` (FK)
+10. `kategori_pengeluaran`: `id_kategori_pengeluaran` (PK), `nama_kategori`, `deskripsi`
+11. `pengeluaran`: `id_pengeluaran` (PK), `tanggal_pengeluaran`, `keterangan`, `jumlah`, `id_anggota` (FK), `id_kategori_pengeluaran` (FK)
+12. `riwayat_status`: `id_riwayat` (PK), `status`, `waktu_status`, `keterangan`, `id_pesanan` (FK), `id_anggota` (FK)
 
 ---
 
 ## 📁 Struktur Folder & Penjelasan Kode
 
 ```
-Laundrey/
+laundreyfinal/
 ├── config/                     # Konfigurasi aplikasi & database
 │   ├── app.php                 # Nama outlet, alamat, timezone
 │   └── database.php            # Parameter koneksi PostgreSQL PDO
@@ -175,8 +188,7 @@ Laundrey/
 │   │   ├── Pelanggan.php       # Model pelanggan & riwayat belanja
 │   │   ├── Layanan.php         # Model tarif & katalog layanan
 │   │   ├── Pesanan.php         # Model transaksi, status, metrik, & grafik
-│   │   ├── Pengeluaran.php     # Model buku pengeluaran kas
-│   │   └── LogAktivitas.php    # Audit trail pencatatan aktivitas user
+│   │   └── Pengeluaran.php     # Model buku pengeluaran kas
 │   │
 │   ├── Controllers/            # Pengendali logika aplikasi
 │   │   ├── AuthController.php        # Login & logout
@@ -186,7 +198,6 @@ Laundrey/
 │   │   ├── ProduksiController.php    # Papan pengerjaan operator lantai cuci
 │   │   ├── PelangganController.php   # Manajemen pelanggan
 │   │   ├── PengeluaranController.php # Manajemen pengeluaran
-│   │   ├── LaporanController.php     # Laporan laba rugi & omzet
 │   │   ├── LayananController.php     # Manajemen tarif
 │   │   ├── PenggunaController.php    # Manajemen akun staf
 │   │   └── TrackingController.php    # Pelacakan nota publik
@@ -201,10 +212,10 @@ Laundrey/
 │       ├── produksi/index.php  # Papan kanban 3 tahapan cuci
 │       ├── pelanggan/index.php # Master data pelanggan
 │       ├── pengeluaran/index.php # Buku kas pengeluaran
-│       ├── laporan/index.php   # Laporan keuangan & penjualan
 │       ├── layanan/index.php   # Master data tarif
 │       ├── pengguna/index.php  # Master data staf & role
 │       ├── tracking/index.php  # Halaman lacak nota publik
+│       ├── profil/index.php    # Update password & petugas
 │       └── partials/           # Modals, side drawer, dan struk print
 │
 ├── assets/                     # Aset statis client-side
@@ -235,18 +246,39 @@ Sistem menggunakan pola **Query String Routing** (`index.php?page=...&action=...
 | `index.php?page=dashboard` | Dashboard utama | `DashboardController->index()` |
 | `index.php?page=pos` | Layar Kasir POS | `PosController->index()` |
 | `index.php?page=pos&action=store` | Simpan pesanan POS | `PosController->store()` |
+| `index.php?page=pos&action=pelangganBaru` | Tambah pelanggan baru | `PosController->storePelanggan()` |
+| `index.php?page=pos&action=searchPelanggan` | Cari pelanggan | `PosController->searchPelanggan()` |
 | `index.php?page=pesanan` | Daftar seluruh pesanan | `PesananController->index()` |
 | `index.php?page=pesanan&action=detail&id=LG-...` | API detail pesanan (Drawer) | `PesananController->detail()` |
 | `index.php?page=pesanan&action=selesai` | Rak cucian siap diambil | `PesananController->selesai()` |
 | `index.php?page=pesanan&action=ambil` | Serah terima & pelunasan | `PesananController->ambil()` |
+| `index.php?page=pesanan&action=updateStatus` | Update status via POST | `PesananController->updateStatus()` |
+| `index.php?page=pesanan&action=catatNotifWa` | Catat notifikasi WA | `PesananController->catatNotifWa()` |
 | `index.php?page=produksi` | Lantai produksi operator | `ProduksiController->index()` |
 | `index.php?page=produksi&action=advance` | Majukan status cucian | `ProduksiController->advance()` |
+| `index.php?page=produksi&action=revert` | Kembalikan status | `ProduksiController->revert()` |
 | `index.php?page=pelanggan` | Master pelanggan | `PelangganController->index()` |
+| `index.php?page=pelanggan&action=store` | Simpan pelanggan | `PelangganController->store()` |
+| `index.php?page=pelanggan&action=update` | Update pelanggan | `PelangganController->update()` |
+| `index.php?page=pelanggan&action=delete` | Hapus pelanggan | `PelangganController->delete()` |
+| `index.php?page=pelanggan&action=restore` | Restore pelanggan | `PelangganController->restore()` |
+| `index.php?page=pelanggan&action=history` | Riwayat pelanggan | `PelangganController->history()` |
 | `index.php?page=pengeluaran` | Buku pengeluaran | `PengeluaranController->index()` |
-| `index.php?page=laporan` | Laporan keuangan | `LaporanController->index()` |
+| `index.php?page=pengeluaran&action=store` | Simpan pengeluaran | `PengeluaranController->store()` |
+| `index.php?page=pengeluaran&action=update` | Update pengeluaran | `PengeluaranController->update()` |
+| `index.php?page=pengeluaran&action=delete` | Hapus pengeluaran | `PengeluaranController->delete()` |
 | `index.php?page=layanan` | Master tarif & layanan | `LayananController->index()` |
+| `index.php?page=layanan&action=store` | Simpan layanan | `LayananController->store()` |
+| `index.php?page=layanan&action=update` | Update layanan | `LayananController->update()` |
+| `index.php?page=layanan&action=toggle` | Toggle status layanan | `LayananController->toggle()` |
 | `index.php?page=pengguna` | Kelola user & role | `PenggunaController->index()` |
+| `index.php?page=pengguna&action=store` | Simpan pengguna | `PenggunaController->store()` |
+| `index.php?page=pengguna&action=update` | Update pengguna | `PenggunaController->update()` |
+| `index.php?page=pengguna&action=delete` | Hapus pengguna | `PenggunaController->delete()` |
+| `index.php?page=pengguna&action=toggle` | Toggle role pengguna | `PenggunaController->toggle()` |
 | `index.php?page=tracking&nota=LG-...` | Lacak nota publik | `TrackingController->index()` |
+| `index.php?page=profil&action=update_password` | Update password staf | `ProfilController->updatePassword()` |
+| `index.php?page=profil&action=update_petugas` | Update data petugas | `ProfilController->updatePetugas()` |
 
 ---
 

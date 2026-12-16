@@ -5,7 +5,6 @@ use App\Core\Auth;
 use App\Core\Helper;
 use App\Core\View;
 use App\Models\Pesanan;
-use App\Models\LogAktivitas;
 
 class ProduksiController {
     public function index(): void {
@@ -88,7 +87,6 @@ class ProduksiController {
             } else {
                 Pesanan::updateStatus($id, $nextStatus, Auth::id(), $catatan, $rak);
             }
-            LogAktivitas::log('Lantai Produksi', "Pesanan {$id}" . ($idDetail ? " ({$idDetail})" : "") . " dimajukan ke {$nextStatus}", Auth::id());
             
             if ($isAjax) {
                 Helper::jsonResponse([
@@ -143,7 +141,6 @@ class ProduksiController {
             } else {
                 Pesanan::updateStatus($id, $dbStatus, Auth::id(), $catatan, $clearRak);
             }
-            LogAktivitas::log('Lantai Produksi', "Pesanan {$id}" . ($idDetail ? " ({$idDetail})" : "") . " diundurkan ke status {$dbStatus}", Auth::id());
 
             if ($isAjax) {
                 Helper::jsonResponse([

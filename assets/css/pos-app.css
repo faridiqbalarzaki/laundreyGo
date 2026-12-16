@@ -1105,12 +1105,14 @@
       display: grid;
       grid-template-columns: minmax(0, 1fr) 334px;
       gap: 0.85rem;
-      padding: 0.4rem 0;
+      padding: 0.4rem 0 2.5rem;
       max-width: 1440px;
-      margin: 0 auto;
+      margin: 0 auto 2rem;
       width: 100%;
-      height: 100vh;
+      min-height: auto;
+      align-items: flex-start;
       box-sizing: border-box;
+      overflow: visible;
     }
 
     /* KOLOM KIRI KASIR */
@@ -1122,8 +1124,7 @@
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
-      overflow-y: auto;
-      overscroll-behavior: contain;
+      overflow: visible;
       box-shadow: var(--shadow-sm);
     }
 
@@ -2547,8 +2548,34 @@
       flex-direction: column;
       gap: 0.38rem;
       box-shadow: var(--shadow-sm);
+      height: auto;
+      min-height: 100%;
+      align-self: stretch;
+      overflow: visible;
+    }
+
+    .receipt-items-container {
+      flex: 0 0 auto;
+      min-height: 120px;
+      max-height: 140px;
       overflow-y: auto;
       overscroll-behavior: contain;
+      padding-right: 5px;
+      margin-bottom: 0.25rem;
+    }
+
+    .receipt-sticky-bottom {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.38rem;
+      padding-top: 0.25rem;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+      position: sticky;
+      bottom: 0;
+      width: 100%;
+      z-index: 10;
     }
 
     .receipt-header-row {
@@ -4516,15 +4543,17 @@
       background: #FFFFFF;
       color: #0F172A;
       font-family: var(--font-main);
-      font-size: 11px;
-      line-height: 1.35;
-      padding: 12px 14px 10px;
+      font-size: 13px;
+      line-height: 1.45;
+      padding: 18px 20px 16px;
       border: 1px solid #CBD5E1;
-      border-radius: 8px;
+      border-radius: 12px;
       box-shadow: 0 10px 25px -5px rgba(15,35,58,0.12), 0 4px 10px -3px rgba(15,35,58,0.06);
       width: 100%;
+      max-width: 420px;
+      margin: 0 auto;
       box-sizing: border-box;
-      min-height: 150px;
+      min-height: 190px;
     }
     .label-brand-row {
       display: flex;
@@ -4535,14 +4564,14 @@
       border-bottom: 1px dashed #CBD5E1;
     }
     .label-brand-name {
-      font-size: 8.5px;
+      font-size: 10px;
       font-weight: 800;
       letter-spacing: 0.1em;
       color: #0284C7;
       text-transform: uppercase;
     }
     .label-date-mini {
-      font-size: 8px;
+      font-size: 9px;
       font-weight: 600;
       color: #94A3B8;
     }
@@ -4551,7 +4580,7 @@
       margin-bottom: 6px;
     }
     .label-code-text {
-      font-size: 1.1rem;
+      font-size: 1.55rem;
       font-weight: 900;
       letter-spacing: 0.04em;
       color: #0F172A;
@@ -4560,8 +4589,8 @@
     .label-priority-pill {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      font-size: 9px;
+      gap: 4px;
+      font-size: 11px;
       font-weight: 800;
       letter-spacing: 0.04em;
       padding: 2px 8px;
@@ -4579,19 +4608,19 @@
       border: 1px solid #E2E8F0;
     }
     .label-info-name {
-      font-size: 0.9rem;
+      font-size: 1.05rem;
       font-weight: 800;
       color: #0F172A;
       margin-bottom: 2px;
     }
     .label-info-service {
-      font-size: 0.75rem;
+      font-size: 0.9rem;
       font-weight: 600;
       color: #334155;
       margin-bottom: 2px;
     }
     .label-info-row {
-      font-size: 0.7rem;
+      font-size: 0.82rem;
       font-weight: 600;
       color: #64748B;
       margin-bottom: 1.5px;
@@ -4612,9 +4641,9 @@
       justify-content: space-between;
       align-items: center;
       border-top: 1.5px solid #0F172A;
-      margin-top: 7px;
-      padding-top: 5px;
-      font-size: 0.75rem;
+      margin-top: 10px;
+      padding-top: 8px;
+      font-size: 0.9rem;
       font-weight: 800;
       color: #0F172A;
     }
@@ -4731,6 +4760,21 @@
     }
 
     @media print {
+      /* label print size */
+      #print-sandbox .modern-thermal-label {
+        max-width: none;
+        width: 58mm;
+        min-height: 0;
+        font-size: 10px;
+        padding: 6px 8px;
+        box-shadow: none;
+        margin: 0;
+      }
+      #print-sandbox .label-code-text { font-size: 1.1rem; }
+      #print-sandbox .label-info-name { font-size: 0.85rem; }
+      #print-sandbox .label-info-service, #print-sandbox .label-info-row { font-size: 0.68rem; }
+      #print-sandbox .label-footer-row { font-size: 0.72rem; margin-top: 4px; padding-top: 4px; }
+
       body * {
         visibility: hidden !important;
       }
@@ -4822,6 +4866,10 @@
         height: auto !important;
         max-height: none !important;
         overflow: visible !important;
+      }
+      .receipt-items-container {
+        overflow: visible !important;
+        max-height: none !important;
       }
       .pos-input-split {
         grid-template-columns: 1fr;

@@ -243,20 +243,20 @@ body {
 .period-pills-group {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
-    padding: 3px;
+    gap: 4px;
+    padding: 4px;
     min-height: 34px;
-    border-radius: 10px;
-    background: #FFFFFF;
-    border: 1px solid #CBD5E1;
-    box-shadow: none;
+    border-radius: 12px;
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
     flex-wrap: wrap;
 }
 
 .period-pill-btn {
-    height: 26px;
-    padding: 0 12px;
-    border-radius: 7px;
+    height: 28px;
+    padding: 0 14px;
+    border-radius: 8px;
     border: 1px solid transparent;
     background: transparent;
     color: #475569;
@@ -285,15 +285,15 @@ body {
 
 .period-pill-btn:not(.active):hover {
     color: #0369A1;
-    background: #F0F9FF;
+    background: #FFFFFF;
 }
 
 .period-pill-btn.active,
 .period-pill-btn.active:visited {
-    background: #0369A1;
-    color: #FFFFFF !important;
-    font-weight: 600;
-    box-shadow: none;
+    background: #FFFFFF;
+    color: #0369A1 !important;
+    font-weight: 700;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
 }
 
 .orders-inline-toolbar .toolbar-export-btn svg {
@@ -888,7 +888,25 @@ body {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    flex-wrap: wrap;
     transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.expense-row-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1 1 260px;
+}
+
+.expense-row-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    margin-left: auto;
 }
 
 .expense-row-card:hover {
@@ -919,7 +937,25 @@ body {
     border: 1px solid #CBD5E1;
     background: #FFFFFF;
     color: #334155;
+    white-space: nowrap;
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+@media (max-width: 640px) {
+    .expense-row-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .expense-row-right {
+        width: 100%;
+        justify-content: space-between;
+        margin-left: 0;
+        padding-top: 8px;
+        border-top: 1px dashed #E2E8F0;
+    }
+    .expense-row-right .num-tabular {
+        text-align: left !important;
+    }
 }
 
 .expense-btn-sm:hover {

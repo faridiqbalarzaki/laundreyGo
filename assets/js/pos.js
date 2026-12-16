@@ -609,6 +609,7 @@
             `)}
           </div>
 
+          <div class="receipt-sticky-bottom">
           <!-- 3. Panel Total Tagihan Ice-Blue -->
           <div class="total-summary-card">
             <div class="total-sla-row">
@@ -702,6 +703,7 @@
           <button type="button" id="btn-submit-nota" class="btn-submit-nota">
             <span>Simpan & cetak nota</span>
           </button>
+          </div>
         </div>
       </div>
 

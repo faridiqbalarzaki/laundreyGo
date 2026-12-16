@@ -5,7 +5,6 @@ use App\Core\Auth;
 use App\Core\Helper;
 use App\Core\View;
 use App\Models\Pengeluaran;
-use App\Models\LogAktivitas;
 
 class PengeluaranController {
     public function index(): void {
@@ -72,7 +71,6 @@ class PengeluaranController {
             'id_anggota'             => Auth::id()
         ]);
 
-        LogAktivitas::log('Catat Pengeluaran', "Pengeluaran {$id} sebesar Rp " . number_format($jumlah, 0, ',', '.') . " untuk {$keterangan}", Auth::id());
         Helper::setFlash('success', 'Pengeluaran baru berhasil dicatat!');
         Helper::redirect(Helper::url('pengeluaran'));
     }
@@ -98,7 +96,6 @@ class PengeluaranController {
             'jumlah'                 => $jumlah
         ]);
 
-        LogAktivitas::log('Ubah Pengeluaran', "Memperbarui pengeluaran {$id} ({$keterangan})", Auth::id());
         Helper::setFlash('success', 'Catatan pengeluaran berhasil diperbarui!');
         Helper::redirect(Helper::url('pengeluaran'));
     }
@@ -109,7 +106,6 @@ class PengeluaranController {
         $id = Helper::sanitize($_POST['id_pengeluaran'] ?? '');
         if ($id) {
             Pengeluaran::delete($id);
-            LogAktivitas::log('Hapus Pengeluaran', "Menghapus pengeluaran {$id}", Auth::id());
             Helper::setFlash('success', "Catatan pengeluaran {$id} berhasil dihapus.");
         }
 

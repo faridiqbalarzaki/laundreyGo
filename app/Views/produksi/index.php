@@ -697,13 +697,13 @@ function renderFeed() {
           `;
           })() : ''}
           <button type="button" class="btn-ticket-main ${flow.btnVariant}"
-            ${(order.status === 'diterima' && !isLabelPrinted(order.cardKey || order.code)) ? 'disabled style="opacity:0.45;cursor:not-allowed;" title="Buka label lalu klik Lanjutkan terlebih dahulu"' : ''}
+            ${(order.status === 'diterima' && !isLabelPrinted(order.cardKey || order.code)) ? 'disabled style="opacity:0.45;cursor:not-allowed;" title="Cetak / baca label dulu agar proses bisa dimulai"' : ''}
             onclick="${flow.isFinish ? `openSelesaiPilihRakModal('${escapeHtml(order.cardKey || order.code)}')` : `advanceOrderStatus('${escapeHtml(order.cardKey || order.code)}', '${flow.nextStatus}')`}">
             <span>${flow.actionBtnText}</span>
             ${flow.isFinish ? getCleanSvg('check', 14) : getCleanSvg('arrow', 14)}
           </button>
-          <button type="button" class="btn-ticket-circle" title="Lihat label cucian"
-            aria-label="Lihat label cucian ${escapeHtml(order.code)}"
+          <button type="button" class="btn-ticket-circle" title="Baca / cetak label cucian"
+            aria-label="Baca label cucian ${escapeHtml(order.code)}"
             onclick="previewThermalLabel('${escapeHtml(order.code)}', '${escapeHtml(order.cardKey || order.code)}')">
             ${getCleanSvg('tag', 16)}
           </button>
@@ -1054,7 +1054,7 @@ function previewThermalLabel(code, cardKey) {
         <div class="dialog-head">
           <div>
             <span class="dialog-title">Label Cucian</span>
-            <div style="font-size: 0.7rem; color: var(--ink-muted); margin-top: 1px;">Cek label lalu klik Lanjutkan untuk mulai</div>
+            <div style="font-size: 0.7rem; color: var(--ink-muted); margin-top: 1px;">${(order.status === 'diterima' && !isLabelPrinted(order.cardKey || order.code)) ? 'Baca/cetak label dulu. Tombol proses aktif setelah label diproses.' : 'Label sudah dicek. Lanjutkan proses cucian.'}</div>
           </div>
           <button type="button" class="btn btn-secondary" style="height: 30px; padding: 0 8px; font-size: 0.72rem;" onclick="closeModal()">Esc</button>
         </div>
@@ -1081,11 +1081,11 @@ function previewThermalLabel(code, cardKey) {
             </div>
           </div>
         </div>
-        <div class="dialog-foot">
+        <div class="dialog-foot" style="gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn btn-secondary" onclick="closeModal()">Tutup</button>
-          <button type="button" class="btn btn-primary" onclick="continueFromLabel('${escapeHtml(order.cardKey || order.code)}')">
-            <span>Lanjutkan</span>
-            ${getCleanSvg('arrow', 14)}
+          <button type="button" class="btn btn-secondary" onclick="printLabelDirect('${escapeHtml(order.cardKey || order.code)}')" title="Cetak label & aktifkan tombol proses">
+            ${getCleanSvg('printer', 14)}
+            <span>Cetak Label</span>
           </button>
         </div>
       </div>
@@ -1094,14 +1094,15 @@ function previewThermalLabel(code, cardKey) {
 }
 
 /**
- * Tombol "Lanjutkan" pada modal Label Cucian:
- * menandai label sudah dicek, lalu jika cucian masih di Antrean langsung mulai dikerjakan
- * (Mulai Cuci / Mulai Setrika sesuai alur layanan).
+ * Tombol "Lanjutkan & Proses" pada modal Label Cucian:
+ * menandai label sudah dicek/dicetak, lalu aktifkan tombol proses.
+ * Untuk pesanan Antrean, langsung mulai proses (Mulai Cuci / Mulai Setrika).
  */
 function continueFromLabel(cardKey) {
   const order = STATE.orders.find(o => o.cardKey === cardKey || o.code === cardKey);
-  if (cardKey) markLabelPrinted(cardKey);
+  if (cardKey) markLabelPrinted(cardKey); // aktifkan tombol proses
   closeModal();
+  // Jika masih antrean, langsung mulai proses setelah label dikonfirmasi.
   if (order && order.status === 'diterima') {
     const flow = getJobFlowInfo(order);
     advanceOrderStatus(order.cardKey || order.code, flow.nextStatus);

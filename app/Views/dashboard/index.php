@@ -45,7 +45,6 @@ foreach ($chartData as $cd) {
             <span style="font-size: 0.75rem; color: #475569;">Menampilkan ringkasan <?= htmlspecialchars(strtolower($periodLabel)) ?></span>
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
-            <a href="<?= \App\Core\Helper::url('pesanan') ?>" class="btn-solid-primary" style="height: 34px; padding: 0 14px; font-size: 0.78rem;">Daftar Pesanan</a>
             <a href="<?= \App\Core\Helper::url('laporan', ['period' => $activePeriod]) ?>" class="btn-outline-neutral" style="height: 34px; padding: 0 12px; font-size: 0.78rem;">
                 <span>Laporan</span>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -166,19 +165,19 @@ foreach ($chartData as $cd) {
     <div class="dash-grid-row2">
         <!-- Kartu 4: Tren Pemasukan & Pengeluaran 14 Hari -->
         <div class="bento-card">
-            <div class="bento-card-head">
-                <div>
+            <div class="bento-card-head" style="flex-wrap: wrap; align-items: flex-start; gap: 10px;">
+                <div style="min-width: 220px; flex: 1 1 220px;">
                     <div class="bento-card-title">Tren pemasukan &amp; pengeluaran (14 hari)</div>
                     <div class="bento-card-sub">Perbandingan harian omset lunas dan belanja operasional</div>
                 </div>
-                <div class="period-pills-group" role="tablist" aria-label="Filter grafik 14 hari" id="dashChartFilterGroup">
-                    <button type="button" class="period-pill-btn active" onclick="filterDashChart('semua', this)" style="height: 24px; padding: 0 9px; font-size: 0.71rem;">Semua</button>
-                    <button type="button" class="period-pill-btn" onclick="filterDashChart('masuk', this)" style="height: 24px; padding: 0 9px; font-size: 0.71rem;">Masuk</button>
-                    <button type="button" class="period-pill-btn" onclick="filterDashChart('keluar', this)" style="height: 24px; padding: 0 9px; font-size: 0.71rem;">Keluar</button>
+                <div class="period-pills-group" role="tablist" aria-label="Filter grafik 14 hari" id="dashChartFilterGroup" style="gap: 4px; padding: 3px; flex-wrap: wrap; margin-left: auto;">
+                    <button type="button" class="period-pill-btn active" onclick="filterDashChart('semua', this)" style="height: 30px; padding: 0 12px; font-size: 0.74rem; border-radius: 8px;">Semua</button>
+                    <button type="button" class="period-pill-btn" onclick="filterDashChart('masuk', this)" style="height: 30px; padding: 0 12px; font-size: 0.74rem; border-radius: 8px;">Masuk</button>
+                    <button type="button" class="period-pill-btn" onclick="filterDashChart('keluar', this)" style="height: 30px; padding: 0 12px; font-size: 0.74rem; border-radius: 8px;">Keluar</button>
                 </div>
             </div>
 
-            <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; height: 164px; padding-top: 16px; border-bottom: 1px solid #E2E8F0;">
+            <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; height: 164px; padding-top: 16px; border-bottom: 1px solid #E2E8F0; overflow-x: auto; overflow-y: hidden;">
                 <?php foreach ($chartData as $cd):
                     $omsetDay = (float)$cd['omset'];
                     $expDay   = (float)$cd['pengeluaran'];
