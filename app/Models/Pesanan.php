@@ -441,7 +441,7 @@ class Pesanan {
                  WHERE dp.id_pesanan = ps.id_pesanan), '[]') AS items_json
                 FROM pesanan ps
                 JOIN pelanggan p ON ps.id_pelanggan = p.id_pelanggan
-                WHERE ps.status_cucian IN ('Antrean', 'Dicuci', 'Disetrika')
+                WHERE ps.status_cucian IN ('Antrean', 'Dicuci', 'Disetrika', 'Siap Diambil')
                 ORDER BY CASE WHEN ps.is_kilat IS TRUE THEN 1 ELSE 0 END DESC, ps.tanggal_keluar ASC, ps.tanggal_masuk ASC";
         return Database::query($sql);
     }

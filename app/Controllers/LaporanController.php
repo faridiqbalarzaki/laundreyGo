@@ -77,8 +77,8 @@ class LaporanController {
                        WHERE LOWER(status_pembayaran) != 'lunas'
                          AND status_cucian != 'Dibatalkan'";
         $piutangData = Database::fetch($sqlPiutang);
-        $totalPiutang = (float)($piutangData['total_piutang'] ?? 0);
-        $jumlahPiutang = (int)($piutangData['jumlah_piutang'] ?? 0);
+        $totalBelumLunas = (float)($piutangData['total_piutang'] ?? 0);
+        $jumlahBelumLunas = (int)($piutangData['jumlah_piutang'] ?? 0);
 
         // 6. Rincian Pengeluaran pada periode terpilih (untuk Modal Laporan Akhir Bulan & Ekspor)
         $sqlExpList = "SELECT p.id_pengeluaran, p.tanggal_pengeluaran, p.keterangan, p.jumlah, kp.nama_kategori
@@ -101,8 +101,8 @@ class LaporanController {
             'labaBersih'        => $labaBersih,
             'margin'            => $margin,
             'breakdownMetode'   => $breakdownMetode,
-            'totalPiutang'      => $totalPiutang,
-            'jumlahPiutang'     => $jumlahPiutang,
+            'totalBelumLunas'      => $totalBelumLunas,
+            'jumlahBelumLunas'     => $jumlahBelumLunas,
             'daftarPengeluaran' => $daftarPengeluaran
         ]);
     }

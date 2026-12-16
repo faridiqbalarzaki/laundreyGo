@@ -90,10 +90,10 @@ $notifCount = count($storeNotifications);
                                     </div>
                                 </div>
                                 <div style="flex-shrink: 0;">
-                                    <?php if ($isSiap && !empty($nTelp)): ?>
+                                    <?php if ($isSiap && !empty($nTelp) && !\App\Core\Auth::isAdmin()): ?>
                                         <a href="https://wa.me/<?= $nTelp ?>?text=<?= urlencode("Halo {$nCust}, cucian Anda dengan nomor nota {$nId} sudah selesai dan siap diambil di LaundryGo (Rak {$rak}). Terima kasih!") ?>" target="_blank" class="btn-kabari-wa" onclick="kirimKabarWa('<?= htmlspecialchars($nCust) ?>', '<?= htmlspecialchars($nId) ?>', this)" style="font-size: 0.74rem; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: #FFFFFF; border: 1px solid #CBD5E1; color: #0F172A; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">Kabari WA</a>
                                     <?php else: ?>
-                                        <a href="<?= \App\Core\Helper::url('pesanan', ['keyword' => $nId]) ?>" style="font-size: 0.74rem; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: #FFFFFF; border: 1px solid #CBD5E1; color: #0F172A; text-decoration: none; white-space: nowrap; transition: background-color 150ms ease, border-color 150ms ease;">Lihat</a>
+                                        <a href="<?= \App\Core\Auth::isAdmin() ? \App\Core\Helper::url('pesananaktif') : \App\Core\Helper::url('pesanan', ['keyword' => $nId]) ?>" style="font-size: 0.74rem; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: #FFFFFF; border: 1px solid #CBD5E1; color: #0F172A; text-decoration: none; white-space: nowrap; transition: background-color 150ms ease, border-color 150ms ease;">Lihat</a>
                                     <?php endif; ?>
                                 </div>
                             </div>
@@ -102,7 +102,7 @@ $notifCount = count($storeNotifications);
                 </div>
                 <!-- Footer -->
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 8px; border-top: 1px solid #F1F5F9; font-size: 0.72rem;">
-                    <span style="color: #64748B;">Klik Kabari untuk konfirmasi WA</span>
+                    
                     <?php if (!\App\Core\Auth::isAdmin()): ?>
                         <a href="<?= \App\Core\Helper::url('pesanan', ['action' => 'selesai']) ?>" style="color: #0284C7; font-weight: 700; text-decoration: none;">Lihat Cucian Selesai &rarr;</a>
                     <?php endif; ?>

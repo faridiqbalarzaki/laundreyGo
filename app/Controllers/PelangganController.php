@@ -56,7 +56,7 @@ class PelangganController {
         // Cegah duplikat identik (nama + nomor), termasuk pelanggan yang sudah diarsipkan
         $dupIdentity = Pelanggan::findByNameAndPhone($nama, $telp);
         if ($dupIdentity) {
-            Helper::setFlash('error', "Pelanggan "{$nama}" dengan nomor {$telp} sudah ada dalam data (termasuk arsip).");
+            Helper::setFlash('error', "Pelanggan \"{$nama}\" dengan nomor {$telp} sudah ada dalam data (termasuk arsip).");
             Helper::redirect(Helper::url('pelanggan'));
         }
 
@@ -104,7 +104,7 @@ class PelangganController {
         // Cegah duplikat identik (nama + nomor), termasuk pelanggan yang sudah diarsipkan
         $dupIdentity = Pelanggan::findByNameAndPhone($nama, $telp, $id);
         if ($dupIdentity) {
-            Helper::setFlash('error', "Pelanggan "{$nama}" dengan nomor {$telp} sudah ada dalam data (termasuk arsip).");
+            Helper::setFlash('error', "Pelanggan \"{$nama}\" dengan nomor {$telp} sudah ada dalam data (termasuk arsip).");
             Helper::redirect(Helper::url('pelanggan'));
         }
 

@@ -181,21 +181,17 @@ if ($isHariActive) {
         <div class="laporan-card">
             <div>
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                    <span class="laporan-card-title" style="color: #0F172A; font-size: 0.92rem;">Piutang belum lunas</span>
-                    <span class="badge-wcag-warn num-tabular"><?= (int)$jumlahPiutang ?> pesanan</span>
+                    <span class="laporan-card-title" style="color: #0F172A; font-size: 0.92rem;">Belum lunas</span>
+                    <span class="badge-wcag-warn num-tabular"><?= (int)$jumlahBelumLunas ?> pesanan</span>
                 </div>
                 <div class="laporan-card-amount" style="margin-top: 12px;">
-                    <?= \App\Core\Helper::rupiah($totalPiutang) ?>
+                    <?= \App\Core\Helper::rupiah($totalBelumLunas) ?>
                 </div>
                 <div class="laporan-card-sub" style="margin-top: 6px;">
-                    <?= $totalPiutang > 0 ? 'Akumulasi pesanan aktif yang belum dilunasi pelanggan.' : 'Tidak ada piutang aktif saat ini.' ?>
+                    <?= $totalBelumLunas > 0 ? 'Akumulasi total pesanan yang belum dilunasi.' : 'Tidak ada pesanan belum lunas saat ini.' ?>
                 </div>
             </div>
-            <div style="padding-top: 12px; border-top: 1px solid #F1F5F9; display: flex; justify-content: flex-end;">
-                <a href="<?= \App\Core\Helper::url('dashboard') ?>" class="btn-outline-neutral" style="height: 32px; font-size: 0.76rem; padding: 0 12px;">
-                    Lihat Dashboard
-                </a>
-            </div>
+
         </div>
     </div>
 </div>
@@ -259,7 +255,7 @@ if ($isHariActive) {
             <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 14px 16px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                     <span style="font-weight: 600; font-size: 0.84rem; color: #0F172A;">Rincian Pengeluaran Operasional</span>
-                    <span class="num-tabular" style="font-size: 0.74rem; color: #92400E; font-weight: 600;">Piutang Aktif: <?= \App\Core\Helper::rupiah($totalPiutang) ?> (<?= (int)$jumlahPiutang ?> pesanan)</span>
+                    <span class="num-tabular" style="font-size: 0.74rem; color: #92400E; font-weight: 600;">Belum Lunas: <?= \App\Core\Helper::rupiah($totalBelumLunas) ?> (<?= (int)$jumlahBelumLunas ?> pesanan)</span>
                 </div>
                 <?php if (empty($daftarPengeluaran)): ?>
                     <div style="font-size: 0.76rem; color: #475569; padding: 8px 0;">Tidak ada catatan pengeluaran pada periode ini.</div>
@@ -350,8 +346,8 @@ function exportLaporanExcel() {
     const totalExpCount = <?= json_encode((int)$totalCatatanExp) ?>;
     const labaBersih = <?= json_encode((float)$labaBersih) ?>;
     const marginPct = <?= json_encode((float)$margin) ?>;
-    const totalPiutang = <?= json_encode((float)$totalPiutang) ?>;
-    const jumlahPiutang = <?= json_encode((int)$jumlahPiutang) ?>;
+    const totalBelumLunas = <?= json_encode((float)$totalBelumLunas) ?>;
+    const jumlahBelumLunas = <?= json_encode((int)$jumlahBelumLunas) ?>;
 
     const methodRows = [
         <?php foreach ($methodMap as $mName => $mData): ?>
@@ -400,7 +396,7 @@ function exportLaporanExcel() {
                             ['Total Pemasukan Lunas', `${totalTrx} transaksi pembayaran`, { value: Math.round(totalOmzet), type: 'currency' }],
                             ['Total Pengeluaran Operasional', `${totalExpCount} pos belanja tercatat`, { value: Math.round(totalExp), type: 'currency' }],
                             ['Laba Bersih', `Margin bersih ${marginPct}%`, { value: Math.round(labaBersih), type: 'currency', tone: labaBersih >= 0 ? 'good' : 'warn' }],
-                            ['Piutang Belum Lunas (Aktif)', `${jumlahPiutang} pesanan belum lunas`, { value: Math.round(totalPiutang), type: 'currency' }]
+                            ['Belum Lunas (Aktif)', `${jumlahBelumLunas} pesanan belum lunas`, { value: Math.round(totalBelumLunas), type: 'currency' }]
                         ]
                     },
                     {
@@ -459,7 +455,7 @@ function exportLaporanExcel() {
         ['Total Pemasukan Lunas', totalOmzet],
         ['Total Pengeluaran', totalExp],
         ['Laba Bersih', labaBersih],
-        ['Piutang Belum Lunas', totalPiutang]
+        ['Belum Lunas', totalBelumLunas]
     ];
     const csv = '\uFEFF' + fallbackRows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(';')).join('\r\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });

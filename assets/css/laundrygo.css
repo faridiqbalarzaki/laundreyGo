@@ -2373,7 +2373,7 @@
 
     /* Halaman Pesanan Aktif (Admin): 3 kartu tahap responsif */
     .aktif-stage-grid {
-      grid-template-columns: repeat(3, 1fr) !important;
+      grid-template-columns: repeat(4, 1fr) !important;
     }
     .aktif-stage-grid .bento-card {
       padding: 0.9rem 1rem;

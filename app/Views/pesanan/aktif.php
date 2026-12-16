@@ -8,6 +8,7 @@ $stageGroups = [
     ['key' => 'Antrean',   'label' => 'Menunggu Dicuci', 'rows' => $listAntrean,   'color' => '#64748B'],
     ['key' => 'Dicuci',    'label' => 'Sedang Dicuci',   'rows' => $listDicuci,    'color' => '#0284C7'],
     ['key' => 'Disetrika', 'label' => 'Disetrika / Packing', 'rows' => $listDisetrika, 'color' => '#D97706'],
+    ['key' => 'Siap Diambil', 'label' => 'Siap Diambil', 'rows' => $listSiapDiambil, 'color' => '#10B981'],
 ];
 ?>
 <div class="page-sheet-container" style="display: flex; flex-direction: column; gap: 16px;">
@@ -15,7 +16,7 @@ $stageGroups = [
     <!-- Kartu ringkasan per tahap -->
     <div class="dash-grid-row1 aktif-stage-grid">
         <?php foreach ($stageGroups as $g): ?>
-            <div class="bento-card">
+            <div class="bento-card" style="padding: 12px;">
                 <div class="bento-card-head">
                     <span class="bento-card-title"><?= htmlspecialchars($g['label']) ?></span>
                     <span class="num-tabular" style="display:inline-flex;align-items:center;gap:6px;font-size:0.78rem;color:#475569;">
@@ -31,7 +32,7 @@ $stageGroups = [
 
     <!-- Daftar per tahap -->
     <?php foreach ($stageGroups as $g): ?>
-        <div class="bento-card" style="gap: 10px;">
+        <div class="bento-card" style="padding: 12px;" style="gap: 10px;">
             <div class="bento-card-head">
                 <div>
                     <span class="bento-card-title" style="display:inline-flex;align-items:center;gap:7px;">

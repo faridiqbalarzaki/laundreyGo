@@ -148,7 +148,7 @@ $iconCatalog = ServiceIcon::clientCatalog();
                     <div style="display: flex; gap: 6px; margin-top: auto; padding-top: 10px; align-items: center;">
                         <button type="button" class="btn btn-secondary orders-action-btn" style="flex: 1; height: 32px; min-height: 32px; font-size: 0.75rem;"
                                 onclick="editLayanan(<?= htmlspecialchars(json_encode($srvPayload, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>)">
-                            Ubah Harga
+                            Ubah Data
                         </button>
                         <form action="<?= \App\Core\Helper::url('layanan', ['action' => 'toggle']) ?>" method="POST" style="flex: 1;">
                             <input type="hidden" name="id_layanan" value="<?= htmlspecialchars($srv['id_layanan']) ?>">
