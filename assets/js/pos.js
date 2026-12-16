@@ -1447,6 +1447,12 @@
     document.getElementById('btn-close-receipt-foot')?.addEventListener('click', closeModal);
     if (window.ReceiptShare) window.ReceiptShare.preload();
     const sendWaBtn = document.getElementById('btn-print-receipt-direct');
+    if (window.ReceiptShare && sendWaBtn) {
+      window.ReceiptShare.prepareReceipt({
+        element: '#thermal-receipt-content',
+        button: sendWaBtn
+      }).catch(() => {});
+    }
     sendWaBtn?.addEventListener('click', () => {
       if (!window.ReceiptShare) {
         showToast('Modul kirim nota belum termuat. Muat ulang halaman.', 'error');
@@ -1701,6 +1707,7 @@
       STATE.posForm.cashReceived = 47750;
     }
     renderPosWorkstation();
+    if (window.ReceiptShare) window.ReceiptShare.preload();
 
     if (preselectedMatch) {
       if (!preselectedMatch.phone || preselectedMatch.phone === '-') {

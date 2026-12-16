@@ -2,12 +2,14 @@
  * LaundryGo - Kirim Nota sebagai Gambar ke WhatsApp Pelanggan
  * ------------------------------------------------------------
  * Alur:
- *  1. Elemen struk (#thermal-receipt-content) dirender menjadi gambar PNG (html2canvas, lokal).
- *  2. Gambar otomatis disalin ke clipboard (dan diunduh sebagai cadangan bila clipboard gagal).
- *  3. Chat WhatsApp nomor pelanggan langsung dibuka (wa.me) dengan pesan pengantar.
- *     Kasir cukup menekan Cmd+V / Ctrl+V lalu Enter di chat untuk mengirim gambar nota.
- *  Di HP/tablet yang mendukung Web Share API, lembar "Bagikan" bawaan perangkat dipakai
- *  sehingga gambar bisa langsung dikirim lewat aplikasi WhatsApp.
+ *  1. Gambar nota (PNG) disiapkan lebih awal saat modal struk tampil (html2canvas lokal).
+ *  2. Saat tombol Kirim ke WhatsApp diklik:
+ *     - Desktop: gambar disalin ke clipboard & chat WA nomor pelanggan dibuka otomatis
+ *       dengan teks pengantar sudah terisi di kolom pesan. Kasir tinggal tekan Ctrl+V / Cmd+V
+ *       untuk menempel gambar nota lalu kirim.
+ *     - HP/tablet: lembar "Bagikan" bawaan perangkat dipakai sehingga gambar + teks
+ *       bisa langsung dikirim lewat aplikasi WhatsApp.
+ *  3. Jika popup diblokir / clipboard gagal, panel pemulihan muncul dengan tombol manual.
  */
 (function () {
   'use strict';
@@ -20,6 +22,8 @@
   };
 
   let html2canvasPromise = null;
+  const receiptCache = new WeakMap();
+  let activePanelCleanup = null;
 
   function loadHtml2Canvas() {
     if (window.html2canvas) return Promise.resolve(window.html2canvas);
@@ -69,7 +73,31 @@
     let n = String(phone || '').replace(/[^0-9]/g, '');
     if (n.startsWith('0')) n = '62' + n.slice(1);
     else if (n.startsWith('8')) n = '62' + n;
-    return n.length >= 9 ? n : '';
+    return /^62\d{8,15}$/.test(n) ? n : '';
+  }
+
+  function buildGreeting(opts) {
+    const code = opts.orderCode || 'NOTA';
+    return [
+      `Halo Kak ${opts.customerName || ''},`.replace(' ,', ','),
+      `Terima kasih telah mempercayakan cucian Anda di ${OUTLET.name}.`,
+      `Berikut nota pesanan *${code}*` + (opts.total ? ` dengan total *${opts.total}*` : '') + (opts.statusText ? ` (${opts.statusText})` : '') + '.',
+      'Simpan nota ini sebagai bukti pengambilan cucian ya.'
+    ].join('\n');
+  }
+
+  function buildWaUrl(phone, greeting) {
+    const number = normalizeWaNumber(phone);
+    if (!number) return '';
+    return `https://wa.me/${number}` + (greeting ? `?text=${encodeURIComponent(greeting)}` : '');
+  }
+
+  function resolveElement(target) {
+    return typeof target === 'string' ? document.querySelector(target) : target;
+  }
+
+  function receiptSignature(el) {
+    return `${el.offsetWidth}|${window.devicePixelRatio || 1}|${el.innerHTML}`;
   }
 
   async function renderToBlob(el) {
@@ -89,8 +117,9 @@
     document.body.appendChild(stage);
 
     try {
+      const scope = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
       const canvas = await h2c(clone, {
-        scale: Math.max(2, window.devicePixelRatio || 1),
+        scale: scope,
         backgroundColor: '#FFFFFF',
         useCORS: true,
         logging: false
@@ -101,6 +130,42 @@
     } finally {
       stage.remove();
     }
+  }
+
+  /**
+   * Siapkan gambar nota lebih awal (saat modal tampil) agar klik WhatsApp tidak menunggu render.
+   * Cache per elemen struk; signature mencegah gambar lama terpakai bila isi struk berubah.
+   */
+  function prepareReceipt(opts = {}) {
+    const el = typeof opts === 'string' ? document.querySelector(opts) : resolveElement(opts.element);
+    const button = opts.button || null;
+    if (!el) return Promise.reject(new Error('Struk tidak ditemukan untuk dijadikan gambar.'));
+
+    const signature = receiptSignature(el);
+    let entry = receiptCache.get(el);
+    if (!entry || entry.signature !== signature) {
+      const next = { signature, promise: null, blob: null };
+      next.promise = renderToBlob(el).then((blob) => {
+        next.blob = blob;
+        return blob;
+      });
+      receiptCache.set(el, next);
+      next.promise.catch(() => {
+        if (receiptCache.get(el) === next) receiptCache.delete(el);
+      });
+      entry = next;
+    }
+
+    if (button) {
+      const token = (button._rsPrepToken || 0) + 1;
+      button._rsPrepToken = token;
+      setBusy(button, true);
+      const restore = () => {
+        if (button._rsPrepToken === token) setBusy(button, false);
+      };
+      entry.promise.then(restore, restore);
+    }
+    return entry.promise;
   }
 
   function downloadBlob(blob, filename) {
@@ -121,17 +186,28 @@
   function setBusy(btn, busy) {
     if (!btn) return;
     if (busy) {
-      btn.dataset.originalHtml = btn.innerHTML;
+      if (!btn.dataset.originalHtml) btn.dataset.originalHtml = btn.innerHTML;
       btn.disabled = true;
       btn.innerHTML = '<span>Menyiapkan gambar nota...</span>';
     } else {
       btn.disabled = false;
-      if (btn.dataset.originalHtml) btn.innerHTML = btn.dataset.originalHtml;
+      if (btn.dataset.originalHtml) {
+        btn.innerHTML = btn.dataset.originalHtml;
+        delete btn.dataset.originalHtml;
+      }
+    }
+  }
+
+  function closeImageResultPanel() {
+    if (typeof activePanelCleanup === 'function') {
+      const cleanup = activePanelCleanup;
+      activePanelCleanup = null;
+      cleanup();
     }
   }
 
   /**
-   * Render struk menjadi gambar & teruskan ke nomor WhatsApp pelanggan.
+   * Kirim struk ke WhatsApp pelanggan.
    * @param {Object} opts
    * @param {HTMLElement|string} opts.element  Elemen struk / selector
    * @param {string} opts.phone                Nomor HP pelanggan
@@ -141,84 +217,141 @@
    * @param {string} [opts.statusText]         Status pembayaran
    * @param {HTMLElement} [opts.button]        Tombol pemicu (untuk state loading)
    */
-  async function sendToWhatsApp(opts) {
-    const el = typeof opts.element === 'string' ? document.querySelector(opts.element) : opts.element;
+  async function sendToWhatsApp(opts = {}) {
+    const el = resolveElement(opts.element);
     if (!el) {
       toast('Struk tidak ditemukan untuk dijadikan gambar.', 'error', 'Gagal');
       return;
     }
 
-    const waNumber = normalizeWaNumber(opts.phone);
-    const code = opts.orderCode || 'NOTA';
-    const filename = `Nota-${code}.png`;
-    const greeting = [
-      `Halo Kak ${opts.customerName || ''},`.replace(' ,', ','),
-      `Terima kasih telah mempercayakan cucian Anda di ${OUTLET.name}.`,
-      `Berikut nota pesanan *${code}*` + (opts.total ? ` dengan total *${opts.total}*` : '') + (opts.statusText ? ` (${opts.statusText})` : '') + '.',
-      'Simpan nota ini sebagai bukti pengambilan cucian ya.'
-    ].join('\n');
+    const button = opts.button || null;
+    setBusy(button, true);
 
-    setBusy(opts.button, true);
+    const signature = receiptSignature(el);
+    const entry = receiptCache.get(el);
+    let blob = entry && entry.signature === signature ? entry.blob : null;
 
-    // Promise blob dibuat sekarang agar ClipboardItem bisa dipanggil langsung di dalam aksi klik
-    const blobPromise = renderToBlob(el);
-    blobPromise.catch(() => {});
-
-    try {
-      // 1) HP / tablet: gunakan lembar Bagikan bawaan (gambar langsung ke aplikasi WhatsApp)
-      if (isTouchDevice() && navigator.canShare) {
-        const blob = await blobPromise;
-        const file = new File([blob], filename, { type: 'image/png' });
-        if (navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({ files: [file], title: `Nota ${code}`, text: greeting });
-            toast(`Nota ${code} siap dikirim ke WhatsApp ${opts.customerName || 'pelanggan'}.`, 'success', 'Nota Dibagikan');
-            return;
-          } catch (err) {
-            if (err && err.name === 'AbortError') return; // dibatalkan pengguna
-          }
-        }
+    if (!blob) {
+      // Gambar belum siap (biasanya terhalang tombol disabled): tunggu lalu tampilkan panel manual.
+      try {
+        blob = await (entry && entry.signature === signature ? entry.promise : prepareReceipt({ element: el }));
+      } catch (err) {
+        console.error('Kirim nota WA gagal:', err);
+        toast(err.message || 'Gagal membuat gambar nota.', 'error', 'Gagal Kirim Nota');
+        setBusy(button, false);
+        return;
       }
-
-      // 2) Desktop (Mac/Windows): salin gambar ke clipboard lalu buka chat WA nomor pelanggan
-      let copied = false;
-      if (navigator.clipboard && window.ClipboardItem && window.isSecureContext) {
-        try {
-          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
-          copied = true;
-        } catch (err) {
-          console.warn('Clipboard gambar tidak tersedia:', err);
-        }
-      }
-
-      const blob = await blobPromise;
-      if (!copied) downloadBlob(blob, filename);
-
-      // Chat dibuka TANPA teks agar yang terkirim adalah gambar PNG (bukan pesan teks)
-      const waUrl = waNumber ? `https://wa.me/${waNumber}` : '';
-      if (waUrl) {
-        const win = window.open(waUrl, '_blank');
-        if (win) { try { win.opener = null; } catch (e) { /* abaikan */ } }
-      }
-
-      showImageResultPanel({ blob, filename, copied, waUrl, customerName: opts.customerName, code });
-    } catch (err) {
-      console.error('Kirim nota WA gagal:', err);
-      toast(err.message || 'Gagal membuat gambar nota.', 'error', 'Gagal Kirim Nota');
-    } finally {
-      setBusy(opts.button, false);
+      return deliverToWhatsApp(opts, blob, true);
     }
+
+    return deliverToWhatsApp(opts, blob, false);
   }
 
-  /** Panel hasil: pratinjau PNG + langkah kirim (tempel / seret / unduh). */
-  function showImageResultPanel({ blob, filename, copied, waUrl, customerName, code }) {
-    const url = URL.createObjectURL(blob);
+  async function deliverToWhatsApp(opts, blob, gestureLost) {
+    const code = opts.orderCode || 'NOTA';
+    const filename = `Nota-${code}.png`;
+    const greeting = buildGreeting(opts);
+    const waUrl = buildWaUrl(opts.phone, greeting);
+    const button = opts.button || null;
     const isMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
     const pasteKey = isMac ? '⌘ Cmd + V' : 'Ctrl + V';
 
-    let host = document.getElementById('receipt-image-result');
-    if (host) host.remove();
-    host = document.createElement('div');
+    // 1) HP / tablet: Web Share API harus dipanggil sinkron di dalam gesture klik.
+    if (!gestureLost && isTouchDevice() && navigator.canShare) {
+      const file = new File([blob], filename, { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })) {
+        try {
+          const sharePromise = navigator.share({ files: [file], title: `Nota ${code}`, text: greeting });
+          sharePromise.then(() => {
+            setBusy(button, false);
+            toast(`Nota ${code} siap dikirim lewat WhatsApp.`, 'success', 'Nota Dibagikan');
+          }).catch((err) => {
+            setBusy(button, false);
+            if (err && err.name === 'AbortError') return;
+            console.warn('Web Share gagal:', err);
+            showImageResultPanel({ blob, filename, copied: false, waUrl, customerName: opts.customerName, code, popupBlocked: false, pasteKey });
+            toast('Menu Bagikan gagal. Gunakan panel untuk menyalin/mengunduh nota.', 'warning', 'Bagikan Gagal', 6000);
+          });
+          return;
+        } catch (err) {
+          console.warn('Web Share tidak tersedia:', err);
+        }
+      }
+    }
+
+    // 2) Desktop: mulai salin gambar (masih dalam gesture + fokus), lalu buka chat WA sinkron
+    //    agar tidak diblokir popup blocker. Blob sudah tersedia sehingga tidak ada delay render.
+    let copyPromise = null;
+    if (!gestureLost && navigator.clipboard && window.ClipboardItem && window.isSecureContext) {
+      try {
+        copyPromise = navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      } catch (err) {
+        console.warn('Clipboard gambar tidak tersedia:', err);
+      }
+    }
+
+    let waWin = null;
+    let popupBlocked = false;
+    if (waUrl) {
+      if (gestureLost) {
+        popupBlocked = true;
+      } else {
+        waWin = window.open(waUrl, '_blank');
+        if (waWin) {
+          try { waWin.opener = null; } catch (e) { /* abaikan */ }
+        } else {
+          popupBlocked = true;
+        }
+      }
+    }
+
+    let copied = false;
+    if (copyPromise) {
+      try {
+        await copyPromise;
+        copied = true;
+      } catch (err) {
+        console.warn('Clipboard gambar gagal:', err);
+      }
+    }
+    setBusy(button, false);
+
+    if (!waUrl) {
+      toast('Nomor WhatsApp pelanggan kosong atau tidak valid. Salin atau unduh nota secara manual.', 'warning', 'Nomor WA Tidak Valid', 7000);
+      showImageResultPanel({ blob, filename, copied, waUrl: '', customerName: opts.customerName, code, popupBlocked: false, pasteKey });
+      return;
+    }
+
+    if (copied && waWin && !popupBlocked) {
+      closeImageResultPanel();
+      toast(`Chat WhatsApp sudah dibuka dengan teks terisi. Tekan ${pasteKey} untuk menempel gambar nota, lalu kirim.`, 'success', 'Nota Siap Dikirim', 8000);
+      return;
+    }
+
+    if (popupBlocked && copied) {
+      toast('Popup WhatsApp diblokir browser. Klik "Buka Chat WA" di panel.', 'warning', 'Popup Diblokir', 7000);
+    } else if (popupBlocked) {
+      toast('Popup WA diblokir dan gambar belum tersalin. Gunakan tombol di panel.', 'warning', 'Perlu Buka Manual', 7000);
+    } else if (!copied) {
+      toast(`Chat WA terbuka. Gambar belum tersalin — klik "Salin Ulang" lalu tempel dengan ${pasteKey}.`, 'warning', 'Clipboard Gagal', 7000);
+    }
+
+    showImageResultPanel({ blob, filename, copied, waUrl, customerName: opts.customerName, code, popupBlocked, pasteKey });
+  }
+
+  /** Panel pemulihan: pratinjau PNG + tombol salin ulang / unduh / buka WA (dengan teks). */
+  function showImageResultPanel({ blob, filename, copied, waUrl, customerName, code, popupBlocked, pasteKey }) {
+    closeImageResultPanel();
+
+    const url = URL.createObjectURL(blob);
+    const key = pasteKey || (/Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent) ? '⌘ Cmd + V' : 'Ctrl + V');
+    const statusHtml = (isCopied) => !waUrl
+      ? `<strong>Nomor WhatsApp pelanggan kosong atau tidak valid.</strong><br>${isCopied ? 'Gambar sudah disalin ke clipboard.' : 'Klik <strong>Salin Ulang</strong> atau <strong>Unduh PNG</strong>.'} Lampirkan nota secara manual ke chat pelanggan.`
+      : isCopied
+        ? `<strong>Gambar sudah disalin ke clipboard.</strong><br>Di chat WhatsApp <strong>${esc(customerName || 'pelanggan')}</strong>, kolom pesan sudah berisi teks. Tekan <strong>${key}</strong> untuk menempelkan gambar nota, lalu kirim.`
+        : `<strong>Gambar belum tersalin otomatis.</strong><br>Klik <strong>Salin Ulang</strong> atau <strong>Unduh PNG</strong>, lalu lampirkan di chat WhatsApp <strong>${esc(customerName || 'pelanggan')}</strong>.`;
+
+    let host = document.createElement('div');
     host.id = 'receipt-image-result';
     host.innerHTML = `
       <div style="position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 10050; display: flex; align-items: center; justify-content: center; padding: 16px;" data-rir-close-bg>
@@ -228,10 +361,9 @@
             <button type="button" data-rir-close style="border: 0; background: transparent; font-size: 1.2rem; cursor: pointer; color: #64748B;">&times;</button>
           </div>
           <div style="padding: 14px 18px; overflow-y: auto;">
-            <div style="background: ${copied ? '#F0FDF4' : '#FFFBEB'}; border: 1px solid ${copied ? '#BBF7D0' : '#FDE68A'}; color: ${copied ? '#166534' : '#92400E'}; border-radius: 10px; padding: 10px 12px; font-size: 0.8rem; line-height: 1.5; margin-bottom: 12px;">
-              ${copied
-                ? `<strong>Gambar sudah disalin ke clipboard.</strong><br>Di chat WhatsApp <strong>${esc(customerName || 'pelanggan')}</strong>, klik kolom ketik lalu tekan <strong>${pasteKey}</strong>, kemudian <strong>Enter</strong> untuk mengirim gambar.`
-                : `<strong>Gambar diunduh sebagai ${esc(filename)}.</strong><br>Lampirkan file tersebut (ikon 📎) di chat WhatsApp <strong>${esc(customerName || 'pelanggan')}</strong>.`}
+            <div data-rir-status style="background: ${copied ? '#F0FDF4' : '#FFFBEB'}; border: 1px solid ${copied ? '#BBF7D0' : '#FDE68A'}; color: ${copied ? '#166534' : '#92400E'}; border-radius: 10px; padding: 10px 12px; font-size: 0.8rem; line-height: 1.5; margin-bottom: 12px;">
+              ${statusHtml(copied)}
+              ${popupBlocked ? '<br><strong>Popup WhatsApp diblokir browser.</strong> Klik tombol <strong>Buka Chat WA</strong> di bawah.' : ''}
               <br><span style="opacity: 0.85;">Bisa juga <strong>seret (drag)</strong> gambar di bawah langsung ke jendela chat WhatsApp.</span>
             </div>
             <img src="${url}" alt="Nota ${esc(code)}" draggable="true" style="width: 100%; border: 1px solid #E2E8F0; border-radius: 8px; display: block; cursor: grab;">
@@ -245,24 +377,46 @@
       </div>`;
     document.body.appendChild(host);
 
-    const close = () => { host.remove(); URL.revokeObjectURL(url); document.removeEventListener('keydown', onKey); };
-    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    const cleanup = () => {
+      document.removeEventListener('keydown', onKey);
+      host.remove();
+      URL.revokeObjectURL(url);
+      if (activePanelCleanup === cleanup) activePanelCleanup = null;
+    };
+    const onKey = (e) => { if (e.key === 'Escape') cleanup(); };
+    activePanelCleanup = cleanup;
     document.addEventListener('keydown', onKey);
-    host.querySelector('[data-rir-close-bg]').addEventListener('click', close);
-    host.querySelector('[data-rir-close]').addEventListener('click', close);
+
+    host.querySelector('[data-rir-close-bg]').addEventListener('click', cleanup);
+    host.querySelector('[data-rir-close]').addEventListener('click', cleanup);
     host.querySelector('[data-rir-download]').addEventListener('click', () => downloadBlob(blob, filename));
-    host.querySelector('[data-rir-copy]').addEventListener('click', async () => {
+
+    const copyBtn = host.querySelector('[data-rir-copy]');
+    const statusEl = host.querySelector('[data-rir-status]');
+    copyBtn.addEventListener('click', async () => {
       try {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        toast(`Gambar nota disalin. Tempel dengan ${pasteKey} di chat WhatsApp.`, 'success', 'Tersalin', 4000);
+        if (statusEl) {
+          statusEl.style.background = '#F0FDF4';
+          statusEl.style.borderColor = '#BBF7D0';
+          statusEl.style.color = '#166534';
+          statusEl.innerHTML = statusHtml(true) + '<br><span style="opacity: 0.85;">Bisa juga <strong>seret (drag)</strong> gambar di bawah langsung ke jendela chat WhatsApp.</span>';
+        }
+        const originalLabel = copyBtn.textContent;
+        copyBtn.textContent = 'Tersalin ✓';
+        setTimeout(() => { if (copyBtn.isConnected) copyBtn.textContent = originalLabel; }, 2200);
       } catch (e) {
-        downloadBlob(blob, filename);
-        toast('Clipboard tidak tersedia, gambar diunduh sebagai file PNG.', 'warning', 'Diunduh', 5000);
+        toast('Clipboard tidak tersedia. Unduh PNG lalu lampirkan manual.', 'warning', 'Gagal Salin', 5000);
       }
     });
+
     host.querySelector('[data-rir-wa]')?.addEventListener('click', () => {
       const w = window.open(waUrl, '_blank');
-      if (w) { try { w.opener = null; } catch (e) { /* abaikan */ } }
+      if (w) {
+        try { w.opener = null; } catch (e) { /* abaikan */ }
+      } else {
+        toast('Popup diblokir. Izinkan popup untuk situs ini lalu coba lagi.', 'warning', 'Popup Diblokir');
+      }
     });
   }
 
@@ -384,6 +538,7 @@
     sandbox.querySelectorAll('[data-rs-close]').forEach(b => b.addEventListener('click', close));
     document.addEventListener('keydown', onKey);
     const sendBtn = sandbox.querySelector('#rs-send-wa');
+    prepareReceipt({ element: sandbox.querySelector('#rs-receipt-content'), button: sendBtn }).catch(() => {});
     sendBtn.addEventListener('click', () => {
       sendToWhatsApp({
         element: '#rs-receipt-content',
@@ -399,6 +554,7 @@
 
   window.ReceiptShare = {
     sendToWhatsApp,
+    prepareReceipt,
     openFromOrderId,
     preload: () => loadHtml2Canvas().catch(() => {}),
     normalizeWaNumber,

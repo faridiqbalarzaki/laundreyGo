@@ -747,6 +747,12 @@
 
     if (window.ReceiptShare) window.ReceiptShare.preload();
     const sendWaBtn = document.getElementById('btn-orders-send-wa');
+    if (window.ReceiptShare && sendWaBtn) {
+      window.ReceiptShare.prepareReceipt({
+        element: '#thermal-receipt-content',
+        button: sendWaBtn
+      }).catch(() => {});
+    }
     sendWaBtn?.addEventListener('click', () => {
       if (!window.ReceiptShare) return;
       window.ReceiptShare.sendToWhatsApp({
