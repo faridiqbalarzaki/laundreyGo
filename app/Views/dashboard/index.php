@@ -142,21 +142,14 @@ foreach ($chartData as $cd) {
                 <strong style="font-weight: 600; color: #0F172A;"><?= htmlspecialchars($readyRackList) ?></strong>
             </div>
 
-<<<<<<< HEAD
-            <div style="margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                <div class="dash-action-stat" style="cursor: default;" title="Informasi jumlah cucian siap diambil">
-                    <span style="font-size: 0.72rem; color: #475569; font-weight: 500;">Belum kabari WA</span>
-                    <span class="num-tabular" style="font-size: 0.92rem; font-weight: 600; color: #0369A1;"><?= $unnotifiedWa ?> nota</span>
-                </a>
-                <div class="dash-action-stat is-danger" style="cursor: default;" title="Informasi jumlah pesanan belum lunas">
-=======
+
                         <div style="margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                 <div class="dash-action-stat" style="cursor: default;" title="Informasi cucian siap diambil">
                     <span style="font-size: 0.72rem; color: #475569; font-weight: 500;">Belum kabari WA</span>
                     <span class="num-tabular" style="font-size: 0.92rem; font-weight: 600; color: #0369A1;"><?= (int)$unnotifiedWa ?> nota</span>
                 </div>
                 <div class="dash-action-stat is-danger" style="cursor: default;" title="Informasi pesanan belum lunas">
->>>>>>> 3a9153d
+
                     <span style="font-size: 0.72rem; color: #475569; font-weight: 500;">Belum lunas (<?= (int)$unpaidCount ?>)</span>
                     <span class="num-tabular" style="font-size: 0.92rem; font-weight: 600; color: #B91C1C;"><?= \App\Core\Helper::rupiah($unpaidTotal) ?></span>
                 </div>
