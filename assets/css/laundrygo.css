@@ -2371,6 +2371,25 @@
       align-items: stretch;
     }
 
+    /* Halaman Pesanan Aktif (Admin): 3 kartu tahap responsif */
+    .aktif-stage-grid {
+      grid-template-columns: repeat(3, 1fr) !important;
+    }
+    .aktif-stage-grid .bento-card {
+      padding: 0.9rem 1rem;
+    }
+    .aktif-stage-grid .dash-huge-amount {
+      font-size: 1.7rem;
+    }
+    .aktif-stage-grid .bento-card-head {
+      flex-wrap: wrap;
+    }
+    @media (max-width: 820px) {
+      .aktif-stage-grid {
+        grid-template-columns: 1fr !important;
+      }
+    }
+
     .bento-card {
       background: var(--surface);
       border: 1px solid #E2E8F0;
@@ -3614,7 +3633,11 @@
       font-size: 0.8rem;
     }
 
-    .modern-table th {
+    .table-compact th { background: #F3F8FC; border-bottom: 1px solid var(--line); padding: 0.4rem 0.5rem; font-weight: 700; font-size: 0.68rem; color: var(--ink-muted); white-space: nowrap; }
+
+    .table-compact td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--line); color: var(--ink); vertical-align: middle; }
+
+    .table-compact th, .table-compact td { }
       background: #F3F8FC;
       border-bottom: 1px solid var(--line);
       padding: 0.56rem 0.62rem;

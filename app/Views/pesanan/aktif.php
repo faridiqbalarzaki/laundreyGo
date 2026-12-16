@@ -24,7 +24,7 @@ $stageGroups = [
     </div>
 
     <!-- Kartu ringkasan per tahap -->
-    <div class="dash-grid-row1" style="grid-template-columns: repeat(3, 1fr);">
+    <div class="dash-grid-row1 aktif-stage-grid">
         <?php foreach ($stageGroups as $g): ?>
             <div class="bento-card">
                 <div class="bento-card-head">
@@ -59,16 +59,15 @@ $stageGroups = [
                     Tidak ada pesanan pada tahap ini.
                 </div>
             <?php else: ?>
-                <div style="overflow-x:auto;">
-                    <table style="width:100%;border-collapse:collapse;font-size:0.78rem;min-width:760px;">
+                <div class="orders-table-scroll">
+                    <table class="modern-table">
                         <thead>
-                            <tr style="text-align:left;color:#475569;border-bottom:1px solid #E2E8F0;">
-                                <th style="padding:8px 6px;">No. Nota</th>
-                                <th style="padding:8px 6px;">Pelanggan</th>
-                                <th style="padding:8px 6px;">Layanan</th>
-                                <th style="padding:8px 6px;">Status</th>
-                                <th style="padding:8px 6px;">SLA</th>
-                                <th style="padding:8px 6px;">Rak</th>
+                            <tr>
+                                <th>No. Nota</th>
+                                <th>Pelanggan</th>
+                                <th>Layanan</th>
+                                <th>SLA</th>
+                                <th>Rak</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -79,24 +78,23 @@ $stageGroups = [
                                     $slaText = $sla['text'] ?? '-';
                                     $isKilat = \App\Core\Helper::isTrue($row['is_kilat'] ?? false);
                                 ?>
-                                <tr style="border-bottom:1px solid #F1F5F9;color:#0F172A;">
-                                    <td class="num-tabular" style="padding:9px 6px;font-weight:600;">
-                                        <?= htmlspecialchars($row['id_pesanan']) ?>
+                                <tr>
+                                    <td class="num-tabular">
+                                        <div style="font-weight:600;"><?= htmlspecialchars($row['id_pesanan']) ?></div>
                                         <?php if ($isKilat): ?> <span class="badge-wcag-warn" style="font-size:0.66rem;">Kilat</span><?php endif; ?>
                                     </td>
-                                    <td style="padding:9px 6px;">
-                                        <?= htmlspecialchars($row['nama_pelanggan']) ?>
+                                    <td>
+                                        <div style="font-weight:500;"><?= htmlspecialchars($row['nama_pelanggan']) ?></div>
                                         <div style="font-size:0.7rem;color:#475569;"><?= htmlspecialchars($row['no_telepon']) ?></div>
                                     </td>
-                                    <td style="padding:9px 6px;">
-                                        <?= htmlspecialchars($row['daftar_layanan'] ?? $row['nama_layanan'] ?? '-') ?>
+                                    <td>
+                                        <div style="font-size:0.8rem;"><?= htmlspecialchars($row['daftar_layanan'] ?? $row['nama_layanan'] ?? '-') ?></div>
                                         <div style="font-size:0.7rem;color:#475569;" class="num-tabular">
                                             <?= htmlspecialchars((string)($row['total_berat'] ?? '')) ?> <?= htmlspecialchars($row['satuan'] ?? '') ?>
                                         </div>
                                     </td>
-                                    <td style="padding:9px 6px;"><span class="badge-wcag-info"><?= htmlspecialchars($row['status_cucian']) ?></span></td>
-                                    <td style="padding:9px 6px;"><span class="<?= htmlspecialchars($badge) ?> num-tabular"><?= htmlspecialchars($slaText) ?></span></td>
-                                    <td class="num-tabular" style="padding:9px 6px;"><?= htmlspecialchars($row['lokasi_rak'] ?: '-') ?></td>
+                                    <td><span class="<?= htmlspecialchars($badge) ?> num-tabular"><?= htmlspecialchars($slaText) ?></span></td>
+                                    <td class="num-tabular" style="font-weight:500;"><?= htmlspecialchars($row['lokasi_rak'] ?: '-') ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>

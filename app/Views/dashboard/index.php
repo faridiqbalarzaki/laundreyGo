@@ -89,7 +89,7 @@ foreach ($chartData as $cd) {
                     <div class="bento-card-title">Antrean produksi aktif</div>
                     <div class="bento-card-sub">Distribusi cucian di lantai kerja saat ini</div>
                 </div>
-                <a href="<?= \App\Core\Helper::url('produksi') ?>" class="bento-arrow-btn" title="Lihat Antrean Pesanan" aria-label="Lihat Pesanan">
+                <a href="<?= \App\Core\Helper::url('pesananaktif') ?>" class="bento-arrow-btn" title="Lihat Pesanan Aktif" aria-label="Lihat Pesanan">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
                 </a>
             </div>
