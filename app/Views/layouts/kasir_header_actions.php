@@ -11,7 +11,7 @@ if (!\App\Core\Auth::isKasir()) {
     <?php 
     $openNotif = isset($_GET['open_notif']) && $_GET['open_notif'] === '1'; 
     $storeNotifications = \App\Models\Pesanan::getStoreNotifications(8);
-    $notifCount = count($storeNotifications);
+    $notifCount = \App\Models\Pesanan::countUnnotifiedWa();
     ?>
     <div id="notif-bell-wrap" class="notif-bell-wrap" style="position: relative;">
         <button type="button" id="notif-bell-btn" class="notif-bell-btn" onclick="toggleKasirNotifPopover(event)"
@@ -46,12 +46,13 @@ if (!\App\Core\Auth::isKasir()) {
                         $isKilat = \App\Core\Helper::isTrue($notif['is_kilat'] ?? false);
                         $isSiap = ($notif['status_cucian'] === 'Siap Diambil');
                         $isLunas = (strtolower($notif['status_pembayaran']) === 'lunas');
-                        $rak = $notif['lokasi_rak'] ?: '-';
+                        $rakRaw = trim((string)($notif['lokasi_rak'] ?? ''));
+                        $rak = $rakRaw !== '' ? (preg_match('/^rak\b/i', $rakRaw) ? $rakRaw : 'Rak ' . $rakRaw) : '-';
                     ?>
                         <div class="notif-item-card" style="display: flex; justify-content: space-between; align-items: center; padding: 9px 11px; border-radius: 10px; background: #F8FAFC; border: 1px solid #E2E8F0;">
                             <div style="min-width: 0; flex: 1; padding-right: 8px;">
                                 <div style="font-size: 0.8rem; font-weight: 600; color: #0F172A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                    <?= htmlspecialchars($nCust) ?> <?= $isSiap && $rak !== '-' ? '&bull; Rak ' . htmlspecialchars($rak) : '' ?>
+                                    <?= htmlspecialchars($nCust) ?> <?= $isSiap && $rak !== '-' ? '&bull; ' . htmlspecialchars($rak) : '' ?>
                                 </div>
                                 <div style="font-size: 0.72rem; color: #475569; margin-top: 2px;">
                                     <?php if ($isKilat && !$isSiap): ?>
@@ -65,7 +66,7 @@ if (!\App\Core\Auth::isKasir()) {
                             </div>
                             <div style="flex-shrink: 0;">
                                 <?php if ($isSiap && !empty($nTelp)): ?>
-                                    <a href="https://wa.me/<?= $nTelp ?>?text=<?= urlencode("Halo {$nCust}, cucian Anda dengan nomor nota {$nId} sudah selesai dan siap diambil di LaundryGo (Rak {$rak}). Terima kasih!") ?>" target="_blank" class="btn-kabari-wa" onclick="kirimKabarWa('<?= htmlspecialchars($nCust) ?>', '<?= htmlspecialchars($nId) ?>', this)" style="font-size: 0.74rem; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: #FFFFFF; border: 1px solid #CBD5E1; color: #0F172A; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">Kabari WA</a>
+                                    <a href="https://wa.me/<?= $nTelp ?>?text=<?= urlencode("Halo {$nCust}, cucian Anda dengan nomor nota {$nId} sudah selesai dan siap diambil di LaundryGo ({$rak}). Terima kasih!") ?>" target="_blank" class="btn-kabari-wa" onclick="kirimKabarWa('<?= htmlspecialchars($nCust) ?>', '<?= htmlspecialchars($nId) ?>', this)" style="font-size: 0.74rem; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: #FFFFFF; border: 1px solid #CBD5E1; color: #0F172A; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">Kabari WA</a>
                                 <?php else: ?>
                                     <a href="<?= \App\Core\Helper::url('pesanan', ['keyword' => $nId]) ?>" style="font-size: 0.74rem; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: #FFFFFF; border: 1px solid #CBD5E1; color: #0F172A; text-decoration: none; white-space: nowrap; transition: background-color 150ms ease, border-color 150ms ease;">Lihat</a>
                                 <?php endif; ?>

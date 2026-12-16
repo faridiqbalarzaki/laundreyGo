@@ -11,7 +11,7 @@ laporan_*.docx
 .env.local
 
 # Dependencies
-vendor/
+/vendor/
 node_modules/
 
 # Logs & cache

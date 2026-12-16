@@ -12,11 +12,12 @@ ON CONFLICT (id_role) DO NOTHING;
 -- 2. ANGGOTA
 -- Password admin123: $2y$10$wE9vN.O07J1dG.QcR6Y2vOG1l1zI8T.d8d7A14gE.1J5E1sD1sD1s (atau generate via password_hash)
 -- Password 'admin123' -> $2y$10$tZ92241.jXk8Zz11Bsmz/egV5eK6lM1fOQjZgJbKqPcfqR3W8vBwe
--- Password '123456'   -> $2y$10$7sQ0H2t6tL9Xh8Wk/hI7cOI29C1vT.5eFp0Z9sK5gB0X2eG3sJ7te
+-- Password 'kasir123'   -> $2y$10$ayxamK1/Z7tOZwQUXztXXOPXCqIxXknOHhIzY4XhIsv7HZCdHC3S
+-- Password 'petugas123' -> $2y$10$zoUR3YKKBCBNm6YNduAjKe7xlk7wN1p01f91lehYHKnb9gF3ODj1a
 INSERT INTO anggota (id_anggota, username, password, nama_anggota, status_aktif, id_role) VALUES
 ('USR-001', 'admin', '$2y$10$NAxHCSiGwoZG848Y741S0eP2Z23IYrNjz7ii8xSh.Eqma1CrisA2K', 'Administrator Utama', 1, 'ADM'),
-('USR-002', 'kasir', '$2y$10$HKrwZcDARsw2JJwmh4yMgeRFL.Z0ECrOwIjvsiszZgNFYW.go76Ri', 'Kasir Outlet', 1, 'KAS'),
-('USR-003', 'petugas', '$2y$10$HKrwZcDARsw2JJwmh4yMgeRFL.Z0ECrOwIjvsiszZgNFYW.go76Ri', 'Petugas Produksi', 1, 'PET')
+('USR-002', 'kasir', '$2y$10$ayxamK1/Z7tOZwQUXztXXOPXCqIxXknOHhIzY4XhIsv7HZCdHC3S', 'Kasir Outlet', 1, 'KAS'),
+('USR-003', 'petugas', '$2y$10$zoUR3YKKBCBNm6YNduAjKe7xlk7wN1p01f91lehYHKnb9gF3ODj1a', 'Petugas Produksi', 1, 'PET')
 ON CONFLICT (id_anggota) DO UPDATE SET
     username = EXCLUDED.username,
     password = EXCLUDED.password,

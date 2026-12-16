@@ -71,7 +71,8 @@
                     $doneItemCount = 0;
                     $inProgressItemCount = 0;
                     foreach ($items as $it) {
-                        $st = $it['status_item'] ?? $order['status_cucian'] ?? 'Antrean';
+                        $rawItSt = (string)($it['status_item'] ?? $order['status_cucian'] ?? 'Antrean');
+                        $st = trim(explode('|', $rawItSt, 2)[0]);
                         if (in_array($st, ['Siap Diambil', 'Selesai', 'Sudah Diambil'], true)) {
                             $doneItemCount++;
                         } elseif (in_array($st, ['Dicuci', 'Disetrika'], true)) {
@@ -236,7 +237,8 @@
                                         $itQtyFmt = rtrim(rtrim(number_format((float)$it['jumlah'], 1, ',', '.'), '0'), ',');
                                         
                                         // Tampilkan rak jika ada (biasanya saat status Siap Diambil atau lebih)
-                                        $itRakBadge = $itRak ? '<span style="font-size:0.68rem;color:#0F172A;margin-left:4px;">(Rak ' . htmlspecialchars($itRak, ENT_QUOTES, 'UTF-8') . ')</span>' : '';
+                                        $itRakLabel = $itRak ? (preg_match('/^rak\b/i', $itRak) ? $itRak : 'Rak ' . $itRak) : '';
+                                        $itRakBadge = $itRakLabel ? '<span style="font-size:0.68rem;color:#0F172A;margin-left:4px;">(' . htmlspecialchars($itRakLabel, ENT_QUOTES, 'UTF-8') . ')</span>' : '';
                                     ?>
                                         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.78rem;">
                                             <span style="font-weight: 600; color: var(--ink);">

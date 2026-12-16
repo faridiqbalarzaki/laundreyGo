@@ -110,7 +110,7 @@ $nowTs = time();
                                 $rakList = array_filter(array_map('trim', explode(',', $order['lokasi_rak'])));
                             }
                             
-                            $rakLocation = !empty($rakList) ? implode(' ', $rakList) : 'Belum di rak';
+                            $rakLocation = !empty($rakList) ? implode(', ', $rakList) : 'Belum di rak';
                             $custName = $order['nama_pelanggan'] ?? 'Pelanggan Umum';
                             $waMessage = urlencode("Halo {$custName}, cucian Anda dengan nomor nota {$orderId} sudah selesai dan siap diambil di LaundryGo ({$rakLocation}). Total tagihan: " . ($isLunas ? 'Lunas' : \App\Core\Helper::rupiah($order['total_harga'] ?? 0)) . ". Terima kasih!");
                             $waHref = $hasValidWa ? "https://wa.me/{$waClean}?text={$waMessage}" : '';

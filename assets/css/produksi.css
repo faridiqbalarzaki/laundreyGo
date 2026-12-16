@@ -1516,6 +1516,14 @@
 
     /* Print Sandbox */
     @media print {
+      html, body {
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        background: #FFFFFF !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
       /* label print size */
       #print-sandbox .modern-thermal-label {
         max-width: none;
@@ -1525,6 +1533,8 @@
         padding: 6px 8px;
         box-shadow: none;
         margin: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
       }
       #print-sandbox .label-code-text { font-size: 1.1rem; }
       #print-sandbox .label-info-name { font-size: 0.85rem; }

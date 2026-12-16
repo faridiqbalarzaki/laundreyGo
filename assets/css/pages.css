@@ -1207,13 +1207,30 @@ body {
         justify-content: space-between;
         height: 54px;
         padding: 0 14px;
-        background: rgba(255, 255, 255, 0.94);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
+        background: #FFFFFF !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
         border-bottom: 1px solid var(--line, #E5EEF5);
+        box-shadow: 0 1px 8px rgba(15, 23, 42, 0.06);
         position: sticky;
         top: 0;
         z-index: 60;
+    }
+    /* Topbar mobile: latar solid agar konten yang di-scroll tidak tembus ke area header */
+    .workspace-topbar {
+        background: #F6F8FB !important;
+        padding: 10px 14px 8px !important;
+        gap: 8px !important;
+        position: relative;
+        z-index: 5;
+    }
+    .workspace-topbar .workspace-title-block {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    .workspace-topbar-actions {
+        gap: 8px !important;
+        flex-shrink: 0;
     }
     .mobile-header-left {
         display: flex;
@@ -1360,6 +1377,13 @@ body {
 }
 
 @media (max-width: 640px) {
+    /* Mobile sempit: sembunyikan pill tanggal di topbar agar judul halaman tidak terpotong */
+    .workspace-topbar .page-head-date {
+        display: none !important;
+    }
+    .workspace-page-title {
+        font-size: 1.22rem !important;
+    }
     .expense-bento-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }

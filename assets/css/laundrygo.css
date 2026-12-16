@@ -4747,9 +4747,7 @@
         justify-content: space-between;
         height: 54px;
         padding: 0 14px;
-        background: rgba(255, 255, 255, 0.94);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
+        background: #FFFFFF;
         border-bottom: 1px solid var(--line);
         position: sticky;
         top: 0;
@@ -4929,7 +4927,8 @@
 
       /* Fix Double Header: streamline .workspace-topbar on mobile */
       .workspace-topbar {
-        padding: 12px 14px 6px !important;
+        padding: 10px 14px 8px !important;
+        background: #F6F8FB;
       }
       .workspace-topbar .workspace-title-block .sidebar-logo-squircle {
         display: none !important; /* Logo already on mobile-app-header */

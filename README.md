@@ -93,8 +93,8 @@ Sistem memiliki 3 role akses yang telah dikonfigurasi:
 | Role | Username | Password | Hak Akses Halaman |
 | :--- | :--- | :--- | :--- |
 | **Admin** | `admin` | `admin123` | Akses Penuh: Dashboard, POS Kasir, Pesanan, Produksi, Selesai, Pelanggan, Pengeluaran, Laporan, Tarif Layanan, Kelola Karyawan |
-| **Kasir** | `kasir` | `123456` | POS Kasir, Dashboard, Pesanan, Selesai / Rak, Pelanggan, Lantai Produksi |
-| **Petugas Produksi** | `petugas` | `123456` | Lantai Produksi, Daftar Pesanan |
+| **Kasir** | `kasir` | `kasir123` | POS Kasir, Dashboard, Pesanan, Selesai / Rak, Pelanggan, Lantai Produksi |
+| **Petugas Produksi** | `petugas` | `petugas123` | Lantai Produksi, Daftar Pesanan |
 
 ---
 

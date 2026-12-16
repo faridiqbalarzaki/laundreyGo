@@ -61,7 +61,13 @@ foreach ($allRawOrders as $row) {
         $itQty = (float)($it['jumlah'] ?? 1);
         $itRate = (float)($it['harga_satuan'] ?? 0);
         $itSub = $itQty * $itRate;
-        $rawItStatus = strtolower(trim((string)($it['status_item'] ?? $row['status_cucian'] ?? 'Antrean')));
+        $itRawStatus = (string)($it['status_item'] ?? $row['status_cucian'] ?? 'Antrean');
+        $itStatusParts = explode('|', $itRawStatus, 2);
+        $rawItStatus = strtolower(trim($itStatusParts[0]));
+        $itRack = trim($itStatusParts[1] ?? '');
+        if ($itRack === 'N/A') {
+            $itRack = '';
+        }
         $itemFrontStatus = 'diterima';
         if ($rawItStatus === 'dicuci') {
             $itemFrontStatus = 'dicuci';
@@ -99,7 +105,7 @@ foreach ($allRawOrders as $row) {
             'notes'         => array_values($notesArr),
             'slaText'       => $slaDisplay,
             'isUrgent'      => $isUrgent,
-            'rackLocation'  => $row['lokasi_rak'] ?? '',
+            'rackLocation'  => $itRack,
             'createdAt'     => $row['tanggal_masuk'] ?? date('c'),
             'deadline'      => $row['tanggal_keluar'] ?? date('c', $deadlineTs)
         ];
@@ -1117,11 +1123,29 @@ function printLabelDirect(cardKey) {
     markLabelPrinted(cardKey);
   }
   closeModal();
-  if (printArea && labelHtml) {
-    printArea.innerHTML = labelHtml;
-    window.print();
+  if (!printArea || !labelHtml) return;
+
+  printArea.innerHTML = labelHtml;
+  let cleaned = false;
+  const cleanupPrint = () => {
+    if (cleaned) return;
+    cleaned = true;
+    window.removeEventListener('afterprint', cleanupPrint);
     printArea.innerHTML = '';
-  }
+  };
+  window.addEventListener('afterprint', cleanupPrint);
+
+  // Tunggu satu frame agar konten sandbox sempat dilukis sebelum dialog cetak (mobile) membuka snapshot.
+  setTimeout(() => {
+    try {
+      window.print();
+    } catch (err) {
+      cleanupPrint();
+      return;
+    }
+    // Fallback bila event afterprint tidak dipicu (mis. WebView / browser mobile tertentu).
+    setTimeout(cleanupPrint, 12000);
+  }, 80);
 }
 
 /* ========================================================================

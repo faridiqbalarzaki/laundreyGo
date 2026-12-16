@@ -200,19 +200,58 @@ class Pesanan {
         try {
             $pdo->beginTransaction();
 
+            $isProcessingStatus = in_array($newStatus, ['Antrean', 'Dicuci', 'Disetrika'], true);
+            $clearRak = ($rak === '' || $rak === 'clear' || $rak === false);
+            $explicitRak = (!$clearRak && $rak !== null) ? $rak : null;
+
+            // Ambil item agar rak per item (format status|rak) tidak hilang saat status diubah global.
+            $stmtItems = $pdo->prepare("SELECT id_detail, COALESCE(status_item, '') AS status_item FROM detail_pesanan WHERE id_pesanan = :id ORDER BY id_detail ASC");
+            $stmtItems->execute(['id' => $id]);
+            $existingItems = $stmtItems->fetchAll(\PDO::FETCH_ASSOC);
+
+            $stmtUpdateItem = $pdo->prepare("UPDATE detail_pesanan SET status_item = :status WHERE id_detail = :id_detail AND id_pesanan = :id_pesanan");
+            $rakList = [];
+            foreach ($existingItems as $itRow) {
+                $parts = explode('|', (string)$itRow['status_item'], 2);
+                $existingRak = trim($parts[1] ?? '');
+                if ($existingRak === 'N/A') {
+                    $existingRak = '';
+                }
+
+                if ($isProcessingStatus || $clearRak) {
+                    $itemRak = 'N/A';
+                } elseif ($explicitRak !== null) {
+                    $itemRak = $explicitRak;
+                } else {
+                    // Pertahankan rak per item yang sudah tersimpan
+                    $itemRak = $existingRak !== '' ? $existingRak : 'N/A';
+                }
+
+                if ($itemRak !== 'N/A' && !in_array($itemRak, $rakList, true)) {
+                    $rakList[] = $itemRak;
+                }
+
+                $stmtUpdateItem->execute([
+                    'status'     => $newStatus . '|' . $itemRak,
+                    'id_detail'  => $itRow['id_detail'],
+                    'id_pesanan' => $id
+                ]);
+            }
+
             $updateRakSql = "";
             $params = [
                 'id'     => $id,
                 'status' => $newStatus
             ];
 
-            if ($rak !== null) {
-                if ($rak === '' || $rak === 'clear' || $rak === false) {
-                    $updateRakSql = ", lokasi_rak = NULL";
-                } else {
-                    $updateRakSql = ", lokasi_rak = :rak";
-                    $params['rak'] = $rak;
-                }
+            if ($isProcessingStatus || $clearRak) {
+                $updateRakSql = ", lokasi_rak = NULL";
+            } elseif ($explicitRak !== null) {
+                $updateRakSql = ", lokasi_rak = :rak";
+                $params['rak'] = $explicitRak;
+            } elseif (!empty($rakList)) {
+                $updateRakSql = ", lokasi_rak = :rak";
+                $params['rak'] = implode(', ', $rakList);
             }
 
             $updateKeluarSql = "";
@@ -223,19 +262,6 @@ class Pesanan {
             $sql = "UPDATE pesanan SET status_cucian = :status {$updateRakSql} {$updateKeluarSql} WHERE id_pesanan = :id";
             $stmt = $pdo->prepare($sql);
             $stmt->execute($params);
-
-            // Sinkronkan status_item pada detail_pesanan saat status pesanan diubah secara global.
-            // Jika status baru adalah 'Antrean'/'Dicuci'/'Disetrika', bersihkan rak (format "status|N/A").
-            // Jika 'Siap Diambil', gunakan rak yang dikirim atau biarkan format status item tanpa merusak format pipe.
-            $itStatusVal = $newStatus;
-            if ($rak === 'clear' || in_array($newStatus, ['Antrean', 'Dicuci', 'Disetrika'])) {
-                $itStatusVal = $newStatus . '|N/A';
-            } elseif ($rak) {
-                $itStatusVal = $newStatus . '|' . $rak;
-            }
-
-            $stmtSyncItems = $pdo->prepare("UPDATE detail_pesanan SET status_item = :status WHERE id_pesanan = :id");
-            $stmtSyncItems->execute(['status' => $itStatusVal, 'id' => $id]);
 
             // Tambahkan ke riwayat_status
             $idRw = Helper::generateId('RW-', 'riwayat_status', 'id_riwayat', 3);
@@ -294,16 +320,16 @@ class Pesanan {
             $srvName = $stmtSrv->fetchColumn() ?: 'Layanan';
 
             // 3. Hitung ulang status agregat pesanan berdasarkan semua item layanan
-            $stmtAll = $pdo->prepare("SELECT COALESCE(status_item, 'Antrean') AS st FROM detail_pesanan WHERE id_pesanan = :id_pesanan");
+            $stmtAll = $pdo->prepare("SELECT COALESCE(status_item, 'Antrean') AS st FROM detail_pesanan WHERE id_pesanan = :id_pesanan ORDER BY id_detail ASC");
             $stmtAll->execute(['id_pesanan' => $idPesanan]);
             $allStatusesRaw = $stmtAll->fetchAll(\PDO::FETCH_COLUMN);
             
             $statuses = [];
             $rakList = [];
             foreach ($allStatusesRaw as $s) {
-                $parts = explode('|', $s);
+                $parts = array_map('trim', explode('|', (string)$s, 2));
                 $statuses[] = $parts[0];
-                if (isset($parts[1]) && $parts[1] !== 'N/A' && !in_array($parts[1], $rakList)) {
+                if (isset($parts[1]) && $parts[1] !== '' && $parts[1] !== 'N/A' && !in_array($parts[1], $rakList, true)) {
                     $rakList[] = $parts[1];
                 }
             }
@@ -551,13 +577,27 @@ class Pesanan {
                        (SELECT l.nama_layanan FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan LIMIT 1) AS nama_layanan
                 FROM pesanan ps
                 JOIN pelanggan p ON ps.id_pelanggan = p.id_pelanggan
-                WHERE (ps.is_kilat IS TRUE AND ps.status_cucian IN ('Antrean', 'Dicuci', 'Disetrika'))
-                   OR (ps.status_cucian = 'Siap Diambil' AND (ps.wa_notified_at IS NULL OR ps.wa_notified_at <= CURRENT_TIMESTAMP - INTERVAL '24 hours'))
-                ORDER BY CASE WHEN ps.is_kilat IS TRUE THEN 1 ELSE 0 END DESC,
-                         CASE WHEN ps.status_cucian = 'Siap Diambil' THEN 1 ELSE 2 END,
-                         ps.tanggal_masuk DESC
+                WHERE ps.status_cucian = 'Siap Diambil'
+                  AND (ps.wa_notified_at IS NULL OR ps.wa_notified_at <= CURRENT_TIMESTAMP - INTERVAL '24 hours')
+                ORDER BY ps.is_kilat DESC NULLS LAST, ps.tanggal_masuk DESC
                 LIMIT " . (int)$limit;
         return Database::query($sql);
+    }
+
+    /**
+     * Jumlah nota Siap Diambil yang belum dikabari WA (atau sudah lewat 24 jam).
+     * Dipakai bersama oleh Dashboard dan badge Topbar agar angkanya selalu sinkron.
+     */
+    public static function countUnnotifiedWa(): int {
+        try {
+            $sql = "SELECT COUNT(*) AS total
+                    FROM pesanan
+                    WHERE status_cucian = 'Siap Diambil'
+                    AND (wa_notified_at IS NULL OR wa_notified_at <= CURRENT_TIMESTAMP - INTERVAL '24 hours')";
+            return (int)(Database::fetch($sql)['total'] ?? 0);
+        } catch (\Throwable $e) {
+            return 0;
+        }
     }
 
     /**
