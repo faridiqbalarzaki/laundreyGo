@@ -44,12 +44,6 @@ foreach ($chartData as $cd) {
             </nav>
             <span style="font-size: 0.75rem; color: #475569;">Menampilkan ringkasan <?= htmlspecialchars(strtolower($periodLabel)) ?></span>
         </div>
-        <div style="display: flex; align-items: center; gap: 8px;">
-            <a href="<?= \App\Core\Helper::url('laporan', ['period' => $activePeriod]) ?>" class="btn-outline-neutral" style="height: 34px; padding: 0 12px; font-size: 0.78rem;">
-                <span>Laporan</span>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-            </a>
-        </div>
     </div>
 
     <!-- Baris 1: 3 Kartu Metrik Inti Tanpa Dekorasi Pengisi -->
