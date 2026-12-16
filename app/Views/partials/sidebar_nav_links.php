@@ -15,6 +15,11 @@ $isKasir = \App\Core\Auth::isKasir();
         <span class="sidebar-nav-label" style="text-decoration: none !important;">Dashboard</span>
     </a>
 
+    <a href="<?= \App\Core\Helper::url('pesananaktif') ?>" class="sidebar-nav-btn <?= $currentPage === 'pesananaktif' ? 'active' : '' ?>" data-tip="Pesanan Aktif" aria-label="Pesanan Aktif" style="text-decoration: none !important;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span class="sidebar-nav-label" style="text-decoration: none !important;">Pesanan Aktif</span>
+    </a>
+
 
     <a href="<?= \App\Core\Helper::url('pelanggan') ?>" class="sidebar-nav-btn <?= $currentPage === 'pelanggan' ? 'active' : '' ?>" data-tip="Data Pelanggan" aria-label="Data Pelanggan" style="text-decoration: none !important;">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>

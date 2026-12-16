@@ -112,6 +112,11 @@ switch ($page) {
         }
         break;
 
+    case 'pesananaktif':
+        $controller = new \App\Controllers\PesananAktifController();
+        $controller->index();
+        break;
+
     case 'produksi':
         $controller = new ProduksiController();
         if ($action === 'advance' && $_SERVER['REQUEST_METHOD'] === 'POST') {

@@ -15,7 +15,8 @@ $pageSubtitles = [
     'laporan'     => 'Analisis omset, pengeluaran, laba bersih, dan arus kas gerai',
     'layanan'     => 'Atur daftar layanan, harga per kg/satuan, dan metode pembayaran',
     'pengguna'    => 'Kelola akun staf, hak akses, dan status operasional karyawan',
-    'produksi'    => 'Pantau dan perbarui progres cucian di lantai pengerjaan'
+    'produksi'    => 'Pantau dan perbarui progres cucian di lantai pengerjaan',
+    'pesananaktif'=> 'Pantau cucian yang sedang berjalan di lantai produksi (data dari petugas)'
 ];
 $currentSub = $subtitle ?? ($pageSubtitles[$pageKey] ?? 'Sistem manajemen operasional laundry');
 
