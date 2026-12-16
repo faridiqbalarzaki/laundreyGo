@@ -1236,8 +1236,12 @@
         }
         return;
       }
+      // Coba apply ke nota, jika gagal maka stop
       const locked = applyCurrentServiceToNota();
-      if (!locked) return;
+      if (!locked || !STATE.cartItems || STATE.cartItems.length === 0) {
+        showToast('Harap masukkan berat yang valid lalu tekan "Terapkan ke Nota".', 'warning', 'Gagal Menerapkan Item');
+        return;
+      }
     }
 
     const currentTotals = getPosTotals();
