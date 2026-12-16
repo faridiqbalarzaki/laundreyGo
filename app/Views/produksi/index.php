@@ -1126,11 +1126,21 @@ function printLabelDirect(cardKey) {
   if (!printArea || !labelHtml) return;
 
   printArea.innerHTML = labelHtml;
+  document.body.classList.add('printing-label');
+  let pageStyle = document.getElementById('label-print-page-style');
+  if (!pageStyle) {
+    pageStyle = document.createElement('style');
+    pageStyle.id = 'label-print-page-style';
+    pageStyle.textContent = '@page { size: 58mm 40mm; margin: 0; }';
+    document.head.appendChild(pageStyle);
+  }
   let cleaned = false;
   const cleanupPrint = () => {
     if (cleaned) return;
     cleaned = true;
     window.removeEventListener('afterprint', cleanupPrint);
+    document.body.classList.remove('printing-label');
+    if (pageStyle) pageStyle.remove();
     printArea.innerHTML = '';
   };
   window.addEventListener('afterprint', cleanupPrint);

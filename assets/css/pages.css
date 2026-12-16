@@ -1360,6 +1360,8 @@ body {
         height: auto !important;
         min-height: 100vh !important;
         overflow: visible !important;
+        position: relative;
+        z-index: 1;
     }
     .main-viewport {
         height: auto !important;
@@ -1428,5 +1430,63 @@ body {
         height: 26px !important;
         min-height: 26px !important;
         font-size: 11px !important;
+    }
+}
+
+/* ==========================================================================
+   CETAK LABEL 58x40mm — Hanya sandbox label yang dirender (tepat 1 halaman)
+   ========================================================================== */
+@media print {
+    body.printing-label {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 58mm !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: 40mm !important;
+        overflow: hidden !important;
+        background: #FFFFFF !important;
+    }
+    body.printing-label > *:not(#print-sandbox) {
+        display: none !important;
+    }
+    body.printing-label #print-sandbox {
+        display: block !important;
+        position: static !important;
+        left: auto !important;
+        top: auto !important;
+        width: 58mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+    }
+    body.printing-label #print-sandbox .modern-thermal-label {
+        width: 58mm !important;
+        max-width: 58mm !important;
+        height: 40mm !important;
+        max-height: 40mm !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
+        margin: 0 !important;
+        padding: 6px 8px !important;
+        font-size: 10px !important;
+        box-shadow: none !important;
+        border: 1px solid #000 !important;
+        border-radius: 0 !important;
+        color: #000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+    body.printing-label #print-sandbox .modern-thermal-label .label-brand-name { color: #000 !important; }
+    body.printing-label #print-sandbox .modern-thermal-label .label-code-text { font-size: 1.1rem !important; }
+    body.printing-label #print-sandbox .modern-thermal-label .label-info-name { font-size: 0.85rem !important; }
+    body.printing-label #print-sandbox .modern-thermal-label .label-info-service,
+    body.printing-label #print-sandbox .modern-thermal-label .label-info-row { font-size: 0.68rem !important; }
+    body.printing-label #print-sandbox .modern-thermal-label .label-footer-row { font-size: 0.72rem !important; margin-top: 4px !important; padding-top: 4px !important; }
+    body.printing-label #print-sandbox .modern-thermal-label .label-priority-pill.is-kilat {
+        background: #000 !important;
+        color: #fff !important;
+        border-color: #000 !important;
     }
 }

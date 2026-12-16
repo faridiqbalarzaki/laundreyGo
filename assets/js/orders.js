@@ -808,7 +808,7 @@
           </div>
           <div class="dialog-foot" style="display: flex; justify-content: space-between; align-items: center;">
             <button type="button" class="btn btn-secondary" onclick="window.ORDERS_APP.closeModal()">Tutup</button>
-            <button type="button" class="btn btn-primary" onclick="window.print()">
+            <button type="button" class="btn btn-primary" onclick="window.ORDERS_APP.printSticker()">
               ${getCleanSvg('printer', 14)} <span>Cetak Label</span>
             </button>
           </div>
@@ -816,6 +816,46 @@
       </div>
     `;
     openModal(modalHtml);
+  }
+
+  function printSticker() {
+    const el = document.getElementById('thermal-sticker-content');
+    if (!el) return;
+    let sandbox = document.getElementById('print-sandbox');
+    if (!sandbox) {
+      sandbox = document.createElement('div');
+      sandbox.id = 'print-sandbox';
+      document.body.appendChild(sandbox);
+    }
+    sandbox.innerHTML = `<div class="modern-thermal-label">${el.innerHTML}</div>`;
+    closeModal();
+    document.body.classList.add('printing-label');
+    let pageStyle = document.getElementById('label-print-page-style');
+    if (!pageStyle) {
+      pageStyle = document.createElement('style');
+      pageStyle.id = 'label-print-page-style';
+      pageStyle.textContent = '@page { size: 58mm 40mm; margin: 0; }';
+      document.head.appendChild(pageStyle);
+    }
+    let cleaned = false;
+    const cleanupPrint = () => {
+      if (cleaned) return;
+      cleaned = true;
+      window.removeEventListener('afterprint', cleanupPrint);
+      document.body.classList.remove('printing-label');
+      if (pageStyle) pageStyle.remove();
+      sandbox.innerHTML = '';
+    };
+    window.addEventListener('afterprint', cleanupPrint);
+    setTimeout(() => {
+      try {
+        window.print();
+      } catch (err) {
+        cleanupPrint();
+        return;
+      }
+      setTimeout(cleanupPrint, 12000);
+    }, 80);
   }
 
   // --- 7. EXPORT EXCEL NATIVE (.xlsx) RAPI OTOMATIS ---
@@ -1236,6 +1276,7 @@
     },
     previewReceipt: previewThermalReceipt,
     previewSticker: previewThermalSticker,
+    printSticker: printSticker,
     closeModal: closeModal,
     exportExcel: exportOrdersExcel,
     exportCsv: exportOrdersExcel

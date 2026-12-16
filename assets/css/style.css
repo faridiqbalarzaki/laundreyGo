@@ -945,4 +945,30 @@
         color: #000;
         background: #fff;
     }
+    body.printing-legacy-label {
+        width: 58mm !important;
+        height: 40mm !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        background: #FFFFFF !important;
+    }
+    body.printing-legacy-label > *:not(#thermal-print-area) {
+        display: none !important;
+    }
+    body.printing-legacy-label #thermal-print-area {
+        display: block !important;
+        position: static !important;
+        width: 58mm !important;
+        height: 40mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+    }
+    body.printing-legacy-label #thermal-print-area #thermalPrintContent > div {
+        height: 40mm;
+        overflow: hidden;
+        box-sizing: border-box;
+    }
 }

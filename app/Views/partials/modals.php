@@ -123,6 +123,33 @@ async function executePrintReceipt() {
 async function executePrintLabel() {
     if (!activePrintOrderId) return;
     await loadOrderToThermalPrint(activePrintOrderId, 'label');
-    window.print();
+    const printArea = document.getElementById('thermal-print-area');
+    document.body.classList.add('printing-legacy-label');
+    let pageStyle = document.getElementById('label-print-page-style');
+    if (!pageStyle) {
+        pageStyle = document.createElement('style');
+        pageStyle.id = 'label-print-page-style';
+        pageStyle.textContent = '@page { size: 58mm 40mm; margin: 0; }';
+        document.head.appendChild(pageStyle);
+    }
+    let cleaned = false;
+    const cleanupPrint = () => {
+        if (cleaned) return;
+        cleaned = true;
+        window.removeEventListener('afterprint', cleanupPrint);
+        document.body.classList.remove('printing-legacy-label');
+        if (pageStyle) pageStyle.remove();
+        if (printArea) printArea.style.display = 'none';
+    };
+    window.addEventListener('afterprint', cleanupPrint);
+    setTimeout(() => {
+        try {
+            window.print();
+        } catch (err) {
+            cleanupPrint();
+            return;
+        }
+        setTimeout(cleanupPrint, 12000);
+    }, 80);
 }
 </script>

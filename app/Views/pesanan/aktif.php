@@ -1,8 +1,9 @@
 <?php
 /**
  * Halaman khusus Admin — Monitoring Pesanan Aktif.
- * Data ditarik langsung dari source yang sama dengan lantai produksi petugas
- * (Pesanan::getAntreanProduksi), bersifat read-only.
+ * Data ditarik dari source yang sama dengan lantai produksi petugas
+ * (Pesanan::getAntreanProduksi) dan dipecah per item sesuai status_item,
+ * sehingga jumlah tiap tahap sama dengan kartu produksi petugas.
  */
 $stageGroups = [
     ['key' => 'Antrean',   'label' => 'Menunggu Dicuci', 'rows' => $listAntrean,   'color' => '#64748B'],
@@ -25,14 +26,14 @@ $stageGroups = [
                     </span>
                 </div>
                 <div class="dash-huge-amount num-tabular"><?= count($g['rows']) ?></div>
-                <div class="bento-card-sub"><?= $g['key'] === 'Antrean' ? 'Belum mulai proses' : ($g['key'] === 'Dicuci' ? 'Sedang di mesin cuci' : 'Setrika uap & packing') ?></div>
+                <div class="bento-card-sub"><?= $g['key'] === 'Antrean' ? 'Belum mulai proses' : ($g['key'] === 'Dicuci' ? 'Sedang di mesin cuci' : ($g['key'] === 'Disetrika' ? 'Setrika uap & packing' : 'Selesai & menunggu diambil')) ?></div>
             </div>
         <?php endforeach; ?>
     </div>
 
     <!-- Daftar per tahap -->
     <?php foreach ($stageGroups as $g): ?>
-        <div class="bento-card" style="padding: 12px;" style="gap: 10px;">
+        <div class="bento-card" style="padding: 12px; gap: 10px;">
             <div class="bento-card-head">
                 <div>
                     <span class="bento-card-title" style="display:inline-flex;align-items:center;gap:7px;">
@@ -78,9 +79,9 @@ $stageGroups = [
                                         <div style="font-size:0.7rem;color:#475569;"><?= htmlspecialchars($row['no_telepon']) ?></div>
                                     </td>
                                     <td>
-                                        <div style="font-size:0.8rem;"><?= htmlspecialchars($row['daftar_layanan'] ?? $row['nama_layanan'] ?? '-') ?></div>
+                                        <div style="font-size:0.8rem;"><?= htmlspecialchars($row['nama_layanan'] ?? $row['daftar_layanan'] ?? '-') ?></div>
                                         <div style="font-size:0.7rem;color:#475569;" class="num-tabular">
-                                            <?= htmlspecialchars((string)($row['total_berat'] ?? '')) ?> <?= htmlspecialchars($row['satuan'] ?? '') ?>
+                                            <?= htmlspecialchars(rtrim(rtrim(number_format((float)($row['total_berat'] ?? 0), 2, '.', ''), '0'), '.')) ?> <?= htmlspecialchars($row['satuan'] ?? '') ?>
                                         </div>
                                     </td>
                                     <td><span class="<?= htmlspecialchars($badge) ?> num-tabular"><?= htmlspecialchars($slaText) ?></span></td>
