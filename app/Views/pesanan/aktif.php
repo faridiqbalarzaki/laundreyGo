@@ -12,17 +12,6 @@ $stageGroups = [
 ?>
 <div class="page-sheet-container" style="display: flex; flex-direction: column; gap: 16px;">
 
-    <!-- Header -->
-    <div class="dash-control-bar">
-        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <div>
-                <div class="bento-card-title" style="font-size: 1rem;">Pesanan Aktif</div>
-                <div class="bento-card-sub">Cucian yang sedang berjalan di lantai produksi — data langsung dari petugas</div>
-            </div>
-            <span class="badge-wcag-info num-tabular"><?= (int)$totalAktif ?> pesanan aktif</span>
-        </div>
-    </div>
-
     <!-- Kartu ringkasan per tahap -->
     <div class="dash-grid-row1 aktif-stage-grid">
         <?php foreach ($stageGroups as $g): ?>
