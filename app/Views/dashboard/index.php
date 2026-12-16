@@ -34,10 +34,10 @@ foreach ($chartData as $cd) {
             <nav class="period-pills-group" aria-label="Filter periode dashboard">
                 <a href="<?= \App\Core\Helper::url('dashboard', ['period' => 'hari']) ?>"
                    class="period-pill-btn <?= $activePeriod === 'hari' ? 'active' : '' ?>"
-                   <?= $activePeriod === 'hari' ? 'aria-current="page"' : '' ?>>Hari ini</div>
+                   <?= $activePeriod === 'hari' ? 'aria-current="page"' : '' ?>>Hari ini</a>
                 <a href="<?= \App\Core\Helper::url('dashboard', ['period' => 'minggu']) ?>"
                    class="period-pill-btn <?= $activePeriod === 'minggu' ? 'active' : '' ?>"
-                   <?= $activePeriod === 'minggu' ? 'aria-current="page"' : '' ?>>7 hari</div>
+                   <?= $activePeriod === 'minggu' ? 'aria-current="page"' : '' ?>>7 hari</a>
                 <a href="<?= \App\Core\Helper::url('dashboard', ['period' => 'bulan']) ?>"
                    class="period-pill-btn <?= $activePeriod === 'bulan' ? 'active' : '' ?>"
                    <?= $activePeriod === 'bulan' ? 'aria-current="page"' : '' ?>>Bulan ini</a>
@@ -143,13 +143,11 @@ foreach ($chartData as $cd) {
             </div>
 
             <div style="margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div style="margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                 <div class="dash-action-stat" style="cursor: default;" title="Informasi cucian siap diambil">
                     <span style="font-size: 0.72rem; color: #475569; font-weight: 500;">Belum kabari WA</span>
                     <span class="num-tabular" style="font-size: 0.92rem; font-weight: 600; color: #0369A1;"><?= (int)$unnotifiedWa ?> nota</span>
                 </div>
                 <div class="dash-action-stat is-danger" style="cursor: default;" title="Informasi pesanan belum lunas">
-
                     <span style="font-size: 0.72rem; color: #475569; font-weight: 500;">Belum lunas (<?= (int)$unpaidCount ?>)</span>
                     <span class="num-tabular" style="font-size: 0.92rem; font-weight: 600; color: #B91C1C;"><?= \App\Core\Helper::rupiah($unpaidTotal) ?></span>
                 </div>

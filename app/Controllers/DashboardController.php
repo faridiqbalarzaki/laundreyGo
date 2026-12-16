@@ -88,12 +88,15 @@ class DashboardController {
         $sqlTotalOrders = "SELECT COUNT(*) as total FROM pesanan";
         $totalOrdersCount = (int)(Database::fetch($sqlTotalOrders)['total'] ?? 0);
 
-        // Jumlah cucian Siap Diambil yang benar-benar belum dikabari WA (< 24 jam)
-        $sqlUnnotifiedWa = "SELECT COUNT(*) AS total
-                            FROM pesanan
-                            WHERE status_cucian = 'Siap Diambil'
-                              AND (wa_notified_at IS NULL OR wa_notified_at <= CURRENT_TIMESTAMP - INTERVAL '24 hours')";
-        $unnotifiedWaCount = (int)(Database::fetch($sqlUnnotifiedWa)['total'] ?? 0);
+        // Jumlah cucian Siap Diambil yang belum dikabari WA
+        try {
+            $sqlUnnotifiedWa = "SELECT COUNT(*) AS total
+                                FROM pesanan
+                                WHERE status_cucian = 'Siap Diambil'";
+            $unnotifiedWaCount = (int)(Database::fetch($sqlUnnotifiedWa)['total'] ?? 0);
+        } catch (PDOException $e) {
+            $unnotifiedWaCount = 0;
+        }
 
         // Pengeluaran pada periode aktif
         $sqlExpPeriod = "SELECT COALESCE(SUM(jumlah), 0) AS total

@@ -700,7 +700,7 @@
           `}
 
           <!-- 9. Tombol Simpan & Cetak Nota -->
-          <button type="button" id="btn-submit-nota" class="btn-submit-nota">
+          <button type="button" id="btn-submit-nota" class="btn-submit-nota" ${STATE.cartItems.length === 0 ? "disabled" : ""}>
             <span>Simpan & cetak nota</span>
           </button>
           </div>
@@ -1168,6 +1168,8 @@
     STATE.posForm.customNote = '';
 
     showToast(`Layanan ${newItem.name} (${newItem.weight} ${itemUnitLabel}) dikunci ke nota.`, 'success', 'Item Ditambahkan');
+    const btnSubmit = document.getElementById('btn-submit-nota');
+    if (btnSubmit) btnSubmit.disabled = false;
     renderPosWorkstation();
     return true;
   }
@@ -1231,22 +1233,14 @@
     const { activeSrv, weightVal, totalTagihan } = getPosTotals();
 
     // GERBANG 2: Validasi Keranjang / Layanan & Berat
-    // Jika ada berat yang belum di-apply, WAJIB apply dulu
-    if (weightVal > 0) {
-      const locked = applyCurrentServiceToNota();
-      if (!locked) {
-        showToast('Berat belum dikunci ke nota. Tekan "Terapkan ke Nota" atau masukkan berat yang valid.', 'warning', 'Layanan Belum Dikunci');
-        const numpad = document.querySelector('.keypad-hairline-grid');
-        if (numpad) {
-          numpad.classList.add('is-invalid-shake');
-          setTimeout(() => numpad.classList.remove('is-invalid-shake'), 600);
-        }
-        return;
-      }
-    }
-    
+    // Wajib ada item di nota
     if (!STATE.cartItems || STATE.cartItems.length === 0) {
-      showToast('Silakan masukkan berat cucian dan kunci ke nota terlebih dahulu!', 'warning', 'Layanan & Berat Kosong');
+      // Jika user sudah input berat tapi belum apply, beri pesan jelas
+      if (weightVal > 0) {
+        showToast('Berat belum dikunci ke nota. Tekan "Terapkan ke Nota" terlebih dahulu.', 'warning', 'Layanan Belum Dikunci');
+      } else {
+        showToast('Silakan masukkan berat cucian dan tekan "Terapkan ke Nota" terlebih dahulu!', 'warning', 'Layanan & Berat Kosong');
+      }
       const numpad = document.querySelector('.keypad-hairline-grid');
       if (numpad) {
         numpad.classList.add('is-invalid-shake');
