@@ -178,7 +178,10 @@ document.addEventListener('keydown', function(e) {
 });
 if (window.location.search.includes('open_notif=1')) {
     document.addEventListener('DOMContentLoaded', function() {
-        toggleKasirNotifPopover();
+        const pop = document.getElementById('kasir-notif-popover');
+        const btn = document.getElementById('notif-bell-btn');
+        if (pop) pop.classList.add('is-open');
+        if (btn) btn.setAttribute('aria-expanded', 'true');
     });
 }
 </script>

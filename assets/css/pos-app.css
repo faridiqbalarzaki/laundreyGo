@@ -5151,10 +5151,8 @@
       top: calc(100% + 10px);
       right: 0;
       width: 344px;
-      background: rgba(255, 255, 255, 0.97);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid transparent;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
       border-radius: 18px;
       padding: 10px;
       box-shadow: var(--shadow-popover), 0 0 0 1px rgba(15, 23, 42, 0.06);
