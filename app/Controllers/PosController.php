@@ -69,6 +69,48 @@ class PosController {
             Helper::redirect(Helper::url('pos'));
         }
 
+        // === TAMBAHAN: Validasi items sebelum simpan ===
+        // Pastikan items tidak kosong dan setiap item memiliki layanan yang valid
+        $items = $input['items'] ?? [];
+        if (empty($items)) {
+            if ($jsonData) {
+                Helper::jsonResponse(['success' => false, 'message' => 'Tidak ada layanan yang dipilih! Silakan tambahkan layanan terlebih dahulu.'], 400);
+            }
+            Helper::setFlash('error', 'Tidak ada layanan yang dipilih! Silakan tambahkan layanan terlebih dahulu.');
+            Helper::redirect(Helper::url('pos'));
+        }
+
+        // Validasi setiap item: harus memiliki id_layanan yang valid dan berat/jumlah > 0
+        $validItems = [];
+        foreach ($items as $item) {
+            $layananId = $item['id_layanan'] ?? ($item['dbId'] ?? null);
+            if (empty($layananId)) {
+                if ($jsonData) {
+                    Helper::jsonResponse(['success' => false, 'message' => 'Item memiliki ID layanan kosong!'], 400);
+                }
+                Helper::setFlash('error', 'Item memiliki ID layanan kosong! Transaksi dibatalkan.');
+                Helper::redirect(Helper::url('pos'));
+            }
+            $layanan = Layanan::findById($layananId);
+            if (!$layanan) {
+                if ($jsonData) {
+                    Helper::jsonResponse(['success' => false, 'message' => 'Layanan ID ' . $layananId . ' tidak ditemukan di database!'], 400);
+                }
+                Helper::setFlash('error', 'Layanan ID ' . $layananId . ' tidak ditemukan! Transaksi dibatalkan.');
+                Helper::redirect(Helper::url('pos'));
+            }
+            $qty = (float)($item['jumlah'] ?? 0);
+            if ($qty <= 0) {
+                if ($jsonData) {
+                    Helper::jsonResponse(['success' => false, 'message' => 'Berat/jumlah layanan harus lebih dari 0!'], 400);
+                }
+                Helper::setFlash('error', 'Berat/jumlah layanan harus lebih dari 0! Transaksi dibatalkan.');
+                Helper::redirect(Helper::url('pos'));
+            }
+            $validItems[] = $item;
+        }
+        // ==========================================
+
         // Jika pelanggan baru diinput langsung (inline)
         if (empty($idPelanggan) && !empty($input['nama_pelanggan_baru'])) {
             $rawNama = trim(strip_tags($input['nama_pelanggan_baru']));
