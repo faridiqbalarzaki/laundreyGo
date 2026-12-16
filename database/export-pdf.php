@@ -20,6 +20,7 @@ $port     = $config['port'];
 $dbName   = $config['database'];
 $user     = $config['username'];
 $password = $config['password'];
+$sslStr   = !empty($config['sslmode']) ? ';sslmode=' . $config['sslmode'] : '';
 
 $isCli = (php_sapi_name() === 'cli');
 
@@ -35,7 +36,7 @@ out("=== EXPORT DATA POSTGRESQL LAUNDRYGO KE PDF ===", $isCli);
 
 // 1. Koneksi ke database postgres default untuk cek database target
 try {
-    $dsnDefault = "pgsql:host={$host};port={$port};dbname=postgres";
+    $dsnDefault = "pgsql:host={$host};port={$port};dbname=postgres{$sslStr}";
     $pdoInit = new PDO($dsnDefault, $user, $password, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
     ]);
@@ -57,7 +58,7 @@ try {
 
 // 2. Konek ke database target
 try {
-    $dsnTarget = "pgsql:host={$host};port={$port};dbname={$dbName}";
+    $dsnTarget = "pgsql:host={$host};port={$port};dbname={$dbName}{$sslStr}";
     $pdo = new PDO($dsnTarget, $user, $password, $config['options']);
     out("[OK] Berhasil terhubung ke database '{$dbName}'.", $isCli);
 } catch (PDOException $e) {

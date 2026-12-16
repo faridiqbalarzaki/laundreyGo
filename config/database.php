@@ -20,6 +20,7 @@ $config = [
     'database' => $env('PGDATABASE', 'db_laundryGo'),
     'username' => $env('PGUSER', 'faiza'),
     'password' => (string) $env('PGPASSWORD', ''),
+    'sslmode'  => $env('PGSSLMODE', null),
     'options'  => [
         PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
@@ -36,6 +37,12 @@ if ($databaseUrl !== null) {
         $config['username'] = isset($parts['user']) ? rawurldecode($parts['user']) : $config['username'];
         $config['password'] = isset($parts['pass']) ? rawurldecode($parts['pass']) : $config['password'];
         $config['database'] = isset($parts['path']) ? ltrim($parts['path'], '/') : $config['database'];
+        if (!empty($parts['query'])) {
+            parse_str($parts['query'], $query);
+            if (!empty($query['sslmode'])) {
+                $config['sslmode'] = $query['sslmode'];
+            }
+        }
     }
 }
 

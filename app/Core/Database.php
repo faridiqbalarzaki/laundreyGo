@@ -20,13 +20,15 @@ class Database {
             $config = require __DIR__ . '/../../config/database.php';
 
             $charsetStr = ($config['driver'] === 'mysql') ? ';charset=utf8mb4' : '';
+            $sslStr = !empty($config['sslmode']) ? ';sslmode=' . $config['sslmode'] : '';
             $dsn = sprintf(
-                "%s:host=%s;port=%d;dbname=%s%s",
+                "%s:host=%s;port=%d;dbname=%s%s%s",
                 $config['driver'],
                 $config['host'],
                 $config['port'],
                 $config['database'],
-                $charsetStr
+                $charsetStr,
+                $sslStr
             );
 
             try {
