@@ -1226,9 +1226,11 @@
     const { activeSrv, weightVal, totalTagihan } = getPosTotals();
 
     // GERBANG 2: Validasi Keranjang / Layanan & Berat
-    if (!STATE.cartItems || STATE.cartItems.length === 0) {
-      if (weightVal <= 0) {
-        showToast('Silakan masukkan berat cucian dan kunci ke nota terlebih dahulu!', 'warning', 'Layanan & Berat Kosong');
+    // Jika ada berat yang belum di-apply, WAJIB apply dulu
+    if (weightVal > 0) {
+      const locked = applyCurrentServiceToNota();
+      if (!locked) {
+        showToast('Berat belum dikunci ke nota. Tekan "Terapkan ke Nota" atau masukkan berat yang valid.', 'warning', 'Layanan Belum Dikunci');
         const numpad = document.querySelector('.keypad-hairline-grid');
         if (numpad) {
           numpad.classList.add('is-invalid-shake');
@@ -1236,12 +1238,16 @@
         }
         return;
       }
-      // Coba apply ke nota, jika gagal maka stop
-      const locked = applyCurrentServiceToNota();
-      if (!locked || !STATE.cartItems || STATE.cartItems.length === 0) {
-        showToast('Harap masukkan berat yang valid lalu tekan "Terapkan ke Nota".', 'warning', 'Gagal Menerapkan Item');
-        return;
+    }
+    
+    if (!STATE.cartItems || STATE.cartItems.length === 0) {
+      showToast('Silakan masukkan berat cucian dan kunci ke nota terlebih dahulu!', 'warning', 'Layanan & Berat Kosong');
+      const numpad = document.querySelector('.keypad-hairline-grid');
+      if (numpad) {
+        numpad.classList.add('is-invalid-shake');
+        setTimeout(() => numpad.classList.remove('is-invalid-shake'), 600);
       }
+      return;
     }
 
     const currentTotals = getPosTotals();
