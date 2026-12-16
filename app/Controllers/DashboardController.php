@@ -4,9 +4,7 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Helper;
 use App\Core\View;
-use App\Core\Database;
 use App\Models\Pesanan;
-use App\Models\Pengeluaran;
 
 class DashboardController {
     public function index(): void {
@@ -48,21 +46,14 @@ class DashboardController {
             $compareLabel = 'vs kemarin';
         }
 
-        $metrics = Pesanan::getMetrics();
+        $overview = Pesanan::getDashboardOverview($startDate, $endDate, $prevStart, $prevEnd);
+        $metrics = $overview['metrics'];
         $chartData = Pesanan::getChart14Days();
         $recentOrders = Pesanan::all(null, null, 4);
 
-        // Omzet & jumlah transaksi lunas pada periode aktif
-        $sqlOmzetNow = "SELECT COALESCE(SUM(jumlah_bayar - uang_kembalian), 0) AS total, COUNT(id_pembayaran) AS trx
-                        FROM pembayaran
-                        WHERE DATE(tanggal_pembayaran) BETWEEN :s AND :e";
-        $omzetNowRow = Database::fetch($sqlOmzetNow, ['s' => $startDate, 'e' => $endDate]);
-        $omzet = (float)($omzetNowRow['total'] ?? 0);
-        $paidTrxCount = (int)($omzetNowRow['trx'] ?? 0);
-
-        // Omzet periode pembanding sebelumnya
-        $omzetPrevRow = Database::fetch($sqlOmzetNow, ['s' => $prevStart, 'e' => $prevEnd]);
-        $omzetPrev = (float)($omzetPrevRow['total'] ?? 0);
+        $omzet = $overview['omzet_period'];
+        $paidTrxCount = $overview['paid_trx_period'];
+        $omzetPrev = $overview['omzet_prev'];
 
         $growthPercent = null;
         if ($omzetPrev > 0) {
@@ -71,54 +62,26 @@ class DashboardController {
             $growthPercent = 100.0;
         }
 
-        // Stage counts (real-time antrean aktif)
-        $sqlStages = "SELECT status_cucian, COUNT(*) AS total FROM pesanan WHERE status_cucian IN ('Antrean', 'Dicuci', 'Disetrika') GROUP BY status_cucian";
-        $resStages = Database::query($sqlStages);
-        $stageCounts = ['Antrean' => 0, 'Dicuci' => 0, 'Disetrika' => 0];
-        foreach ($resStages as $st) {
-            $stageCounts[$st['status_cucian']] = (int)$st['total'];
-        }
-
-        // Ready racks
-        $sqlRacks = "SELECT DISTINCT lokasi_rak FROM pesanan WHERE status_cucian = 'Siap Diambil' AND lokasi_rak IS NOT NULL AND lokasi_rak != '' ORDER BY lokasi_rak ASC LIMIT 4";
-        $racks = Database::query($sqlRacks);
-        $readyRacks = array_column($racks, 'lokasi_rak');
-
-        // Total orders count (sesuai periode atau keseluruhan)
-        $sqlTotalOrders = "SELECT COUNT(*) as total FROM pesanan";
-        $totalOrdersCount = (int)(Database::fetch($sqlTotalOrders)['total'] ?? 0);
-
+        $stageCounts = $overview['stage_counts'];
+        $readyRacks = $overview['ready_racks'];
+        $totalOrdersCount = $overview['total_orders'];
         // Jumlah cucian Siap Diambil yang belum dikabari WA (atau sudah lewat 24 jam) — sama dengan badge Topbar
         $unnotifiedWaCount = Pesanan::countUnnotifiedWa();
-
-        // Pengeluaran pada periode aktif
-        $sqlExpPeriod = "SELECT COALESCE(SUM(jumlah), 0) AS total
-                         FROM pengeluaran
-                         WHERE DATE(tanggal_pengeluaran) BETWEEN :s AND :e";
-        $expToday = (float)(Database::fetch($sqlExpPeriod, ['s' => $startDate, 'e' => $endDate])['total'] ?? 0);
-
-        // Unpaid counts (real-time piutang aktif)
-        $sqlUnpaid = "SELECT COUNT(*) as total_count, COALESCE(SUM(total_harga), 0) as total_nominal FROM pesanan WHERE status_pembayaran = 'Belum Lunas' AND status_cucian != 'Dibatalkan'";
-        $unpaidInfo = Database::fetch($sqlUnpaid);
-        $unpaidCount = (int)($unpaidInfo['total_count'] ?? 0);
-        $unpaidTotal = (float)($unpaidInfo['total_nominal'] ?? 0);
+        $expToday = $overview['exp_period'];
+        $unpaidCount = $overview['unpaid_count'];
+        $unpaidTotal = $overview['unpaid_total'];
 
         // Dynamic Calculations
         $netProfit = $omzet - $expToday;
         $cashEfficiency = $omzet > 0 ? max(0, min(100, round(($netProfit / $omzet) * 100))) : ($expToday > 0 ? 0 : 100);
 
         // Payment method distribution pada periode aktif (Tunai vs Digital)
-        $sqlPaymentDist = "SELECT mp.nama_metode, COALESCE(SUM(pb.jumlah_bayar - pb.uang_kembalian), 0) AS total
-                           FROM metode_pembayaran mp
-                           LEFT JOIN pembayaran pb ON mp.id_metode = pb.id_metode AND DATE(pb.tanggal_pembayaran) BETWEEN :s AND :e
-                           GROUP BY mp.id_metode, mp.nama_metode";
-        $paymentDist = Database::query($sqlPaymentDist, ['s' => $startDate, 'e' => $endDate]);
         $cashTotal = 0;
         $allPayTotal = 0;
-        foreach ($paymentDist as $pd) {
-            $amt = (float)$pd['total'];
+        foreach ($overview['payment_dist'] as $pd) {
+            $amt = (float)($pd['total'] ?? 0);
             $allPayTotal += $amt;
-            if (stripos($pd['nama_metode'], 'Tunai') !== false) {
+            if (stripos((string)($pd['nama_metode'] ?? ''), 'Tunai') !== false) {
                 $cashTotal += $amt;
             }
         }

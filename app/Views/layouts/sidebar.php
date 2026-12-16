@@ -54,8 +54,7 @@ $roleTitle = $isAdmin ? 'Owner' : ($isKasir ? 'Kasir Meja Depan' : ($user['nama_
                 </a>
                 <div class="sidebar-inset-card" id="sidebar-completed-box">
                     <?php 
-                    $activeInRak = \App\Models\Pesanan::getSiapAmbil(null, 'aktif');
-                    $displayList = array_slice($activeInRak, 0, 3);
+                    $displayList = \App\Models\Pesanan::getSiapAmbilSummary(3)['items'];
                     if (empty($displayList)):
                     ?>
                         <div style="font-size: 0.72rem; color: #94A3B8; padding: 6px 8px; text-align: center;">Tidak ada cucian di rak</div>

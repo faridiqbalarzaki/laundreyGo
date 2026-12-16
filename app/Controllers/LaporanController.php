@@ -37,23 +37,22 @@ class LaporanController {
             $endDate = date('Y-m-d');
         }
 
-        // 1. Total Pendapatan / Omzet
-        $sqlOmzet = "SELECT COALESCE(SUM(jumlah_bayar - uang_kembalian), 0) AS total_omzet,
-                            COUNT(id_pembayaran) AS total_transaksi
-                     FROM pembayaran
-                     WHERE DATE(tanggal_pembayaran) BETWEEN :start AND :end";
-        $omzetData = Database::fetch($sqlOmzet, ['start' => $startDate, 'end' => $endDate]);
-        $totalOmzet = (float)($omzetData['total_omzet'] ?? 0);
-        $totalTransaksi = (int)($omzetData['total_transaksi'] ?? 0);
-
-        // 2. Total Pengeluaran
-        $sqlExp = "SELECT COALESCE(SUM(jumlah), 0) AS total_exp,
-                          COUNT(id_pengeluaran) AS total_catatan
-                   FROM pengeluaran
-                   WHERE DATE(tanggal_pengeluaran) BETWEEN :start AND :end";
-        $expData = Database::fetch($sqlExp, ['start' => $startDate, 'end' => $endDate]);
-        $totalPengeluaran = (float)($expData['total_exp'] ?? 0);
-        $totalCatatanExp = (int)($expData['total_catatan'] ?? 0);
+        // 1-2. Omzet, pengeluaran periode, dan piutang dalam satu query
+        $sqlSummary = "WITH p AS (
+                           SELECT CAST(:start AS date) AS s, CAST(:end AS date) AS e
+                       )
+                       SELECT
+                           (SELECT COALESCE(SUM(pb.jumlah_bayar - pb.uang_kembalian), 0) FROM pembayaran pb, p WHERE DATE(pb.tanggal_pembayaran) BETWEEN p.s AND p.e) AS total_omzet,
+                           (SELECT COUNT(pb.id_pembayaran) FROM pembayaran pb, p WHERE DATE(pb.tanggal_pembayaran) BETWEEN p.s AND p.e) AS total_transaksi,
+                           (SELECT COALESCE(SUM(pg.jumlah), 0) FROM pengeluaran pg, p WHERE DATE(pg.tanggal_pengeluaran) BETWEEN p.s AND p.e) AS total_exp,
+                           (SELECT COUNT(pg.id_pengeluaran) FROM pengeluaran pg, p WHERE DATE(pg.tanggal_pengeluaran) BETWEEN p.s AND p.e) AS total_catatan,
+                           (SELECT COALESCE(SUM(ps.total_harga), 0) FROM pesanan ps WHERE LOWER(ps.status_pembayaran) != 'lunas' AND ps.status_cucian != 'Dibatalkan') AS total_piutang,
+                           (SELECT COUNT(ps.id_pesanan) FROM pesanan ps WHERE LOWER(ps.status_pembayaran) != 'lunas' AND ps.status_cucian != 'Dibatalkan') AS jumlah_piutang";
+        $summary = Database::fetch($sqlSummary, ['start' => $startDate, 'end' => $endDate]) ?? [];
+        $totalOmzet = (float)($summary['total_omzet'] ?? 0);
+        $totalTransaksi = (int)($summary['total_transaksi'] ?? 0);
+        $totalPengeluaran = (float)($summary['total_exp'] ?? 0);
+        $totalCatatanExp = (int)($summary['total_catatan'] ?? 0);
 
         // 3. Laba Bersih & Margin
         $labaBersih = $totalOmzet - $totalPengeluaran;
@@ -70,15 +69,9 @@ class LaporanController {
                       ORDER BY total DESC";
         $breakdownMetode = Database::query($sqlMetode, ['start' => $startDate, 'end' => $endDate]);
 
-        // 5. Piutang (Pesanan belum lunas & tidak dibatalkan)
-        $sqlPiutang = "SELECT COALESCE(SUM(total_harga), 0) AS total_piutang,
-                              COUNT(id_pesanan) AS jumlah_piutang
-                       FROM pesanan
-                       WHERE LOWER(status_pembayaran) != 'lunas'
-                         AND status_cucian != 'Dibatalkan'";
-        $piutangData = Database::fetch($sqlPiutang);
-        $totalBelumLunas = (float)($piutangData['total_piutang'] ?? 0);
-        $jumlahBelumLunas = (int)($piutangData['jumlah_piutang'] ?? 0);
+        // 5. Piutang (dari query ringkasan di atas)
+        $totalBelumLunas = (float)($summary['total_piutang'] ?? 0);
+        $jumlahBelumLunas = (int)($summary['jumlah_piutang'] ?? 0);
 
         // 6. Rincian Pengeluaran pada periode terpilih (untuk Modal Laporan Akhir Bulan & Ekspor)
         $sqlExpList = "SELECT p.id_pengeluaran, p.tanggal_pengeluaran, p.keterangan, p.jumlah, kp.nama_kategori

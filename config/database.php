@@ -24,7 +24,8 @@ $config = [
     'options'  => [
         PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES   => false,
+        // Emulasi prepare = 1 round-trip per query; prepare native ke pooler remote butuh ~3x round-trip
+        PDO::ATTR_EMULATE_PREPARES   => true,
     ],
 ];
 

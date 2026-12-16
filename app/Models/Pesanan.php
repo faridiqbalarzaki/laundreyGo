@@ -6,6 +6,9 @@ use App\Core\Helper;
 use PDOException;
 
 class Pesanan {
+    private static ?array $waNotifCache = null;
+    private static ?array $siapAmbilSummaryCache = null;
+
     public static function all(?string $status = null, ?string $keyword = null, ?int $limit = null): array {
         $sql = "SELECT ps.*, p.nama_pelanggan, p.no_telepon, a.nama_anggota,
                 (SELECT COUNT(*) FROM detail_pesanan d WHERE d.id_pesanan = ps.id_pesanan) AS total_item,
@@ -530,7 +533,41 @@ class Pesanan {
 
         $sql .= " ORDER BY ps.tanggal_keluar DESC, ps.tanggal_masuk DESC, ps.id_pesanan DESC";
 
-        return Database::query($sql, $params);
+        $rows = Database::query($sql, $params);
+        if ($tab === 'aktif' && ($rak === null || $rak === 'Semua')) {
+            self::$siapAmbilSummaryCache = [
+                'total' => count($rows),
+                'items' => array_slice($rows, 0, 3),
+            ];
+        }
+        return $rows;
+    }
+
+    /**
+     * Ringkasan ringan untuk sidebar kasir: total Siap Diambil + maksimal 3 item teratas.
+     * Satu query (window count) menggantikan countSiapAmbil() + getSiapAmbil().
+     */
+    public static function getSiapAmbilSummary(int $limit = 3): array {
+        if (self::$siapAmbilSummaryCache === null) {
+            try {
+                $sql = "SELECT ps.id_pesanan, ps.lokasi_rak, p.nama_pelanggan, COUNT(*) OVER() AS total_count
+                        FROM pesanan ps
+                        JOIN pelanggan p ON ps.id_pelanggan = p.id_pelanggan
+                        WHERE ps.status_cucian = 'Siap Diambil'
+                        ORDER BY ps.tanggal_keluar DESC, ps.tanggal_masuk DESC, ps.id_pesanan DESC
+                        LIMIT " . max(1, $limit);
+                $rows = Database::query($sql);
+                $total = $rows ? (int)$rows[0]['total_count'] : 0;
+                foreach ($rows as &$row) {
+                    unset($row['total_count']);
+                }
+                unset($row);
+                self::$siapAmbilSummaryCache = ['total' => $total, 'items' => $rows];
+            } catch (\Throwable $e) {
+                self::$siapAmbilSummaryCache = ['total' => 0, 'items' => []];
+            }
+        }
+        return self::$siapAmbilSummaryCache;
     }
 
     /**
@@ -554,34 +591,45 @@ class Pesanan {
      * Menghitung total cucian yang saat ini aktif di rak menunggu diambil
      */
     public static function countSiapAmbil(): int {
-        try {
-            $sql = "SELECT COUNT(*) FROM pesanan WHERE status_cucian = 'Siap Diambil'";
-            $pdo = Database::getConnection();
-            return (int)$pdo->query($sql)->fetchColumn();
-        } catch (\Throwable $e) {
-            error_log('countSiapAmbil error: ' . $e->getMessage());
-            return 0;
-        }
+        return self::getSiapAmbilSummary(3)['total'];
     }
 
     /**
-     * Mengambil notifikasi gerai real-time dari database
-     * Menampilkan pesanan prioritas kilat yang aktif dan cucian siap diambil
-     * yang belum dikabari WA dalam 24 jam terakhir.
+     * Data notifikasi gerai Siap Diambil yang belum dikabari WA dalam 24 jam.
+     * Satu query (COUNT(*) OVER + LIMIT) dipakai bersama oleh daftar popover dan badge angka.
      */
+    private static function loadWaNotifications(): array {
+        if (self::$waNotifCache === null) {
+            try {
+                $sql = "SELECT ps.id_pesanan, ps.status_cucian, ps.status_pembayaran, ps.is_kilat,
+                               ps.lokasi_rak, ps.tanggal_masuk, ps.tanggal_keluar, ps.total_harga,
+                               ps.wa_notified_at,
+                               p.nama_pelanggan, p.no_telepon,
+                               (SELECT l.nama_layanan FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan LIMIT 1) AS nama_layanan,
+                               COUNT(*) OVER() AS total_count
+                        FROM pesanan ps
+                        JOIN pelanggan p ON ps.id_pelanggan = p.id_pelanggan
+                        WHERE ps.status_cucian = 'Siap Diambil'
+                          AND (ps.wa_notified_at IS NULL OR ps.wa_notified_at <= CURRENT_TIMESTAMP - INTERVAL '24 hours')
+                        ORDER BY ps.is_kilat DESC NULLS LAST, ps.tanggal_masuk DESC
+                        LIMIT 8";
+                $rows = Database::query($sql);
+                $total = $rows ? (int)$rows[0]['total_count'] : 0;
+                foreach ($rows as &$row) {
+                    unset($row['total_count']);
+                }
+                unset($row);
+                self::$waNotifCache = ['items' => $rows, 'count' => $total];
+            } catch (\Throwable $e) {
+                self::$waNotifCache = ['items' => [], 'count' => 0];
+            }
+        }
+        return self::$waNotifCache;
+    }
+
     public static function getStoreNotifications(int $limit = 8): array {
-        $sql = "SELECT ps.id_pesanan, ps.status_cucian, ps.status_pembayaran, ps.is_kilat,
-                       ps.lokasi_rak, ps.tanggal_masuk, ps.tanggal_keluar, ps.total_harga,
-                       ps.wa_notified_at,
-                       p.nama_pelanggan, p.no_telepon,
-                       (SELECT l.nama_layanan FROM detail_pesanan dp JOIN layanan l ON dp.id_layanan = l.id_layanan WHERE dp.id_pesanan = ps.id_pesanan LIMIT 1) AS nama_layanan
-                FROM pesanan ps
-                JOIN pelanggan p ON ps.id_pelanggan = p.id_pelanggan
-                WHERE ps.status_cucian = 'Siap Diambil'
-                  AND (ps.wa_notified_at IS NULL OR ps.wa_notified_at <= CURRENT_TIMESTAMP - INTERVAL '24 hours')
-                ORDER BY ps.is_kilat DESC NULLS LAST, ps.tanggal_masuk DESC
-                LIMIT " . (int)$limit;
-        return Database::query($sql);
+        $data = self::loadWaNotifications();
+        return array_slice($data['items'], 0, $limit);
     }
 
     /**
@@ -589,74 +637,93 @@ class Pesanan {
      * Dipakai bersama oleh Dashboard dan badge Topbar agar angkanya selalu sinkron.
      */
     public static function countUnnotifiedWa(): int {
-        try {
-            $sql = "SELECT COUNT(*) AS total
-                    FROM pesanan
-                    WHERE status_cucian = 'Siap Diambil'
-                    AND (wa_notified_at IS NULL OR wa_notified_at <= CURRENT_TIMESTAMP - INTERVAL '24 hours')";
-            return (int)(Database::fetch($sql)['total'] ?? 0);
-        } catch (\Throwable $e) {
-            return 0;
-        }
+        return self::loadWaNotifications()['count'];
     }
 
     /**
-     * Menghitung metrik ringkasan untuk Dashboard (100% Data Riil)
+     * Semua metrik dashboard dalam SATU query (subquery scalar) untuk menekan round-trip ke DB remote.
      */
-    public static function getMetrics(): array {
-        // Omzet Hari Ini
-        $sqlOmzet = "SELECT COALESCE(SUM(jumlah_bayar - uang_kembalian), 0) AS omzet_today
-                     FROM pembayaran
-                     WHERE DATE(tanggal_pembayaran) = CURRENT_DATE";
-        $omzet = (float)(Database::fetch($sqlOmzet)['omzet_today'] ?? 0);
+    public static function getDashboardOverview(string $startDate, string $endDate, string $prevStart, string $prevEnd): array {
+        $sql = "WITH p AS (
+                    SELECT CAST(:s AS date) AS s, CAST(:e AS date) AS e,
+                           CAST(:ps AS date) AS ps, CAST(:pe AS date) AS pe
+                )
+                SELECT
+                    (SELECT COALESCE(SUM(jumlah_bayar - uang_kembalian), 0) FROM pembayaran WHERE DATE(tanggal_pembayaran) = CURRENT_DATE) AS omzet_today,
+                    (SELECT COALESCE(SUM(jumlah_bayar - uang_kembalian), 0) FROM pembayaran WHERE DATE(tanggal_pembayaran) = CURRENT_DATE - INTERVAL '1 day') AS omzet_yesterday,
+                    (SELECT COUNT(*) FROM pesanan WHERE status_cucian IN ('Antrean', 'Dicuci', 'Disetrika')) AS total_aktif,
+                    (SELECT COUNT(*) FROM pesanan WHERE status_cucian = 'Siap Diambil') AS total_siap,
+                    (SELECT COUNT(*) FROM pesanan WHERE DATE(tanggal_keluar) = CURRENT_DATE AND status_cucian IN ('Siap Diambil', 'Sudah Diambil', 'Selesai')) AS completed_today,
+                    (SELECT COALESCE(SUM(total_harga), 0) FROM pesanan WHERE status_pembayaran = 'Belum Lunas' AND status_cucian != 'Dibatalkan') AS total_piutang,
+                    (SELECT COUNT(*) FROM pesanan WHERE status_pembayaran = 'Belum Lunas' AND status_cucian != 'Dibatalkan') AS unpaid_count,
+                    (SELECT COUNT(*) FROM pesanan) AS total_orders,
+                    (SELECT COALESCE(SUM(pb.jumlah_bayar - pb.uang_kembalian), 0) FROM pembayaran pb, p WHERE DATE(pb.tanggal_pembayaran) BETWEEN p.s AND p.e) AS omzet_period,
+                    (SELECT COUNT(pb.id_pembayaran) FROM pembayaran pb, p WHERE DATE(pb.tanggal_pembayaran) BETWEEN p.s AND p.e) AS paid_trx_period,
+                    (SELECT COALESCE(SUM(pb.jumlah_bayar - pb.uang_kembalian), 0) FROM pembayaran pb, p WHERE DATE(pb.tanggal_pembayaran) BETWEEN p.ps AND p.pe) AS omzet_prev,
+                    (SELECT COALESCE(SUM(pg.jumlah), 0) FROM pengeluaran pg, p WHERE DATE(pg.tanggal_pengeluaran) BETWEEN p.s AND p.e) AS exp_period,
+                    (SELECT COUNT(*) FROM pesanan WHERE status_cucian = 'Antrean') AS stage_antrean,
+                    (SELECT COUNT(*) FROM pesanan WHERE status_cucian = 'Dicuci') AS stage_dicuci,
+                    (SELECT COUNT(*) FROM pesanan WHERE status_cucian = 'Disetrika') AS stage_disetrika,
+                    (SELECT COALESCE(JSON_AGG(rr.lokasi_rak), '[]'::json)
+                     FROM (SELECT DISTINCT lokasi_rak FROM pesanan
+                           WHERE status_cucian = 'Siap Diambil' AND lokasi_rak IS NOT NULL AND lokasi_rak != ''
+                           ORDER BY lokasi_rak ASC LIMIT 4) rr) AS ready_racks_json,
+                    (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('nama_metode', t.nama_metode, 'total', t.total)), '[]'::json)
+                     FROM (
+                         SELECT mp.nama_metode, COALESCE(SUM(pb.jumlah_bayar - pb.uang_kembalian), 0) AS total
+                         FROM metode_pembayaran mp
+                         CROSS JOIN p
+                         LEFT JOIN pembayaran pb ON mp.id_metode = pb.id_metode AND DATE(pb.tanggal_pembayaran) BETWEEN p.s AND p.e
+                         GROUP BY mp.id_metode, mp.nama_metode
+                     ) t) AS payment_dist_json";
+        $row = Database::fetch($sql, [
+            's'  => $startDate,
+            'e'  => $endDate,
+            'ps' => $prevStart,
+            'pe' => $prevEnd,
+        ]) ?? [];
 
-        // Omzet Kemarin (untuk komparasi pertumbuhan persentase)
-        $sqlOmzetYesterday = "SELECT COALESCE(SUM(jumlah_bayar - uang_kembalian), 0) AS omzet_yesterday
-                              FROM pembayaran
-                              WHERE DATE(tanggal_pembayaran) = CURRENT_DATE - INTERVAL '1 day'";
-        $omzetYesterday = (float)(Database::fetch($sqlOmzetYesterday)['omzet_yesterday'] ?? 0);
-
-        // Hitung persentase pertumbuhan omset
+        $omzetToday = (float)($row['omzet_today'] ?? 0);
+        $omzetYesterday = (float)($row['omzet_yesterday'] ?? 0);
         $growthPercent = 0.0;
         if ($omzetYesterday > 0) {
-            $growthPercent = round((($omzet - $omzetYesterday) / $omzetYesterday) * 100, 1);
-        } elseif ($omzet > 0) {
+            $growthPercent = round((($omzetToday - $omzetYesterday) / $omzetYesterday) * 100, 1);
+        } elseif ($omzetToday > 0) {
             $growthPercent = 100.0;
         }
 
-        // Antrean Produksi Aktif (Antrean, Dicuci, Disetrika)
-        $sqlAktif = "SELECT COUNT(*) AS total_aktif FROM pesanan WHERE status_cucian IN ('Antrean', 'Dicuci', 'Disetrika')";
-        $aktif = (int)(Database::fetch($sqlAktif)['total_aktif'] ?? 0);
-
-        // Siap Diambil di Rak
-        $sqlSiap = "SELECT COUNT(*) AS total_siap FROM pesanan WHERE status_cucian = 'Siap Diambil'";
-        $siap = (int)(Database::fetch($sqlSiap)['total_siap'] ?? 0);
-
-        // Selesai atau Siap Diambil Hari ini
-        $sqlCompletedToday = "SELECT COUNT(*) AS completed_today FROM pesanan 
-                              WHERE DATE(tanggal_keluar) = CURRENT_DATE 
-                              AND status_cucian IN ('Siap Diambil', 'Sudah Diambil', 'Selesai')";
-        $completedToday = (int)(Database::fetch($sqlCompletedToday)['completed_today'] ?? 0);
-
-        // Total Piutang (Pesanan belum lunas)
-        $sqlPiutang = "SELECT COALESCE(SUM(total_harga), 0) AS total_piutang 
-                       FROM pesanan 
-                       WHERE status_pembayaran = 'Belum Lunas' AND status_cucian != 'Dibatalkan'";
-        $piutang = (float)(Database::fetch($sqlPiutang)['total_piutang'] ?? 0);
+        $readyRacks = json_decode((string)($row['ready_racks_json'] ?? '[]'), true);
+        $paymentDist = json_decode((string)($row['payment_dist_json'] ?? '[]'), true);
 
         return [
-            'omzet_today'      => $omzet,
-            'omzet_yesterday'  => $omzetYesterday,
-            'growth_percent'   => $growthPercent,
-            'total_aktif'      => $aktif,
-            'total_siap'       => $siap,
-            'completed_today'  => $completedToday,
-            'total_piutang'    => $piutang
+            'metrics' => [
+                'omzet_today'     => $omzetToday,
+                'omzet_yesterday' => $omzetYesterday,
+                'growth_percent'  => $growthPercent,
+                'total_aktif'     => (int)($row['total_aktif'] ?? 0),
+                'total_siap'      => (int)($row['total_siap'] ?? 0),
+                'completed_today' => (int)($row['completed_today'] ?? 0),
+                'total_piutang'   => (float)($row['total_piutang'] ?? 0),
+            ],
+            'omzet_period'    => (float)($row['omzet_period'] ?? 0),
+            'paid_trx_period' => (int)($row['paid_trx_period'] ?? 0),
+            'omzet_prev'      => (float)($row['omzet_prev'] ?? 0),
+            'exp_period'      => (float)($row['exp_period'] ?? 0),
+            'stage_counts'    => [
+                'Antrean'   => (int)($row['stage_antrean'] ?? 0),
+                'Dicuci'    => (int)($row['stage_dicuci'] ?? 0),
+                'Disetrika' => (int)($row['stage_disetrika'] ?? 0),
+            ],
+            'ready_racks'     => is_array($readyRacks) ? $readyRacks : [],
+            'total_orders'    => (int)($row['total_orders'] ?? 0),
+            'unpaid_count'    => (int)($row['unpaid_count'] ?? 0),
+            'unpaid_total'    => (float)($row['total_piutang'] ?? 0),
+            'payment_dist'    => is_array($paymentDist) ? $paymentDist : [],
         ];
     }
 
     /**
-     * Data grafik 14 hari terakhir (Omset vs Pengeluaran)
+     * Data grafik 14 hari terakhir (Omset vs Pengeluaran) dalam satu query.
      */
     public static function getChart14Days(): array {
         $days = [];
@@ -670,29 +737,21 @@ class Pesanan {
             ];
         }
 
-        // Ambil omset 14 hari
-        $sqlOmset = "SELECT DATE(tanggal_pembayaran) AS tgl, SUM(jumlah_bayar - uang_kembalian) AS total
-                     FROM pembayaran
-                     WHERE tanggal_pembayaran >= CURRENT_DATE - INTERVAL '14 days'
-                     GROUP BY DATE(tanggal_pembayaran)";
-        $resOmset = Database::query($sqlOmset);
-        foreach ($resOmset as $row) {
+        $sql = "SELECT 'omset' AS tipe, CAST(DATE(tanggal_pembayaran) AS text) AS tgl, SUM(jumlah_bayar - uang_kembalian) AS total
+                FROM pembayaran
+                WHERE tanggal_pembayaran >= CURRENT_DATE - INTERVAL '14 days'
+                GROUP BY DATE(tanggal_pembayaran)
+                UNION ALL
+                SELECT 'pengeluaran' AS tipe, CAST(DATE(tanggal_pengeluaran) AS text) AS tgl, SUM(jumlah) AS total
+                FROM pengeluaran
+                WHERE tanggal_pengeluaran >= CURRENT_DATE - INTERVAL '14 days'
+                GROUP BY DATE(tanggal_pengeluaran)";
+        foreach (Database::query($sql) as $row) {
             $tgl = $row['tgl'];
-            if (isset($days[$tgl])) {
-                $days[$tgl]['omset'] = (float)$row['total'];
-            }
-        }
-
-        // Ambil pengeluaran 14 hari
-        $sqlExp = "SELECT DATE(tanggal_pengeluaran) AS tgl, SUM(jumlah) AS total
-                   FROM pengeluaran
-                   WHERE tanggal_pengeluaran >= CURRENT_DATE - INTERVAL '14 days'
-                   GROUP BY DATE(tanggal_pengeluaran)";
-        $resExp = Database::query($sqlExp);
-        foreach ($resExp as $row) {
-            $tgl = $row['tgl'];
-            if (isset($days[$tgl])) {
+            if (isset($days[$tgl]) && $row['tipe'] === 'pengeluaran') {
                 $days[$tgl]['pengeluaran'] = (float)$row['total'];
+            } elseif (isset($days[$tgl])) {
+                $days[$tgl]['omset'] = (float)$row['total'];
             }
         }
 
