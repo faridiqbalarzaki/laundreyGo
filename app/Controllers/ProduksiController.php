@@ -19,6 +19,8 @@ class ProduksiController {
 
         foreach ($antrean as $item) {
             $item['sla'] = Helper::calculateSla($item['tanggal_keluar']);
+            // Parse status|rak
+            $item['status_cucian'] = explode('|', $item['status_item'] ?? 'Antrean')[0];
             if ($item['status_cucian'] === 'Antrean') {
                 $listAntrean[] = $item;
             } elseif ($item['status_cucian'] === 'Dicuci') {

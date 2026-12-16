@@ -268,9 +268,13 @@ class Pesanan {
             $pdo->beginTransaction();
 
             // 1. Update status item layanan spesifik
+            // Simpan status|rak
+            $rakValue = ($rak && $rak !== 'clear') ? $rak : 'N/A';
+            $statusItem = $newStatus . '|' . $rakValue;
+            
             $stmtItem = $pdo->prepare("UPDATE detail_pesanan SET status_item = :status WHERE id_detail = :id_detail AND id_pesanan = :id_pesanan");
             $stmtItem->execute([
-                'status'     => $newStatus,
+                'status'     => $statusItem,
                 'id_detail'  => $idDetail,
                 'id_pesanan' => $idPesanan
             ]);
@@ -283,7 +287,8 @@ class Pesanan {
             // 3. Hitung ulang status agregat pesanan berdasarkan semua item layanan
             $stmtAll = $pdo->prepare("SELECT COALESCE(status_item, 'Antrean') AS st FROM detail_pesanan WHERE id_pesanan = :id_pesanan");
             $stmtAll->execute(['id_pesanan' => $idPesanan]);
-            $statuses = $stmtAll->fetchAll(\PDO::FETCH_COLUMN);
+            $allStatusesRaw = $stmtAll->fetchAll(\PDO::FETCH_COLUMN);
+            $statuses = array_map(fn($s) => explode('|', $s)[0], $allStatusesRaw);
 
             $allDone = !empty($statuses);
             $hasDone = false;

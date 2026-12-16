@@ -17,7 +17,8 @@ class PesananAktifController {
         $listDisetrika = [];
         $listSiapDiambil = [];
 
-        foreach ($active as $item) {
+        foreach ($active as &$item) {
+            $item['status_cucian'] = explode('|', $item['status_item'] ?? 'Antrean')[0];
             $item['sla'] = Helper::calculateSla($item['tanggal_keluar'] ?? null);
             if ($item['status_cucian'] === 'Antrean') {
                 $listAntrean[] = $item;
