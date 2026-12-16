@@ -130,3 +130,6 @@ ALTER TABLE layanan ADD COLUMN IF NOT EXISTS ikon VARCHAR(50);
 ALTER TABLE layanan ADD COLUMN IF NOT EXISTS alur_pengerjaan VARCHAR(20) NOT NULL DEFAULT 'wash_iron';
 ALTER TABLE pesanan ADD COLUMN IF NOT EXISTS wa_notified_at TIMESTAMP NULL;
 ALTER TABLE detail_pesanan ADD COLUMN IF NOT EXISTS status_item VARCHAR(30) DEFAULT 'Antrean';
+
+-- Unique index: cegah pelanggan ganda dengan identitas (nama + nomor) identik
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pelanggan_nama_telp ON pelanggan (nama_pelanggan, no_telepon);

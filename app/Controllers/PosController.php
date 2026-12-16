@@ -296,6 +296,15 @@ class PosController {
             ], 400);
         }
 
+        // Cegah duplikat identik (nama + nomor), termasuk pelanggan yang sudah diarsipkan
+        $dupIdentity = Pelanggan::findByNameAndPhone($nama, $telp);
+        if ($dupIdentity) {
+            Helper::jsonResponse([
+                'success' => false,
+                'message' => "Pelanggan \"{$nama}\" dengan nomor {$telp} sudah ada dalam data (termasuk arsip)."
+            ], 400);
+        }
+
         try {
             $id = Pelanggan::create([
                 'nama_pelanggan' => $nama,

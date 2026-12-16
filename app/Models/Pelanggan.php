@@ -40,6 +40,22 @@ class Pelanggan {
         return Database::fetch($sql, ['id' => $id]);
     }
 
+
+    /**
+     * Cek duplikat nama + nomor telepon (semua status, termasuk yang diarsipkan).
+     * Dipakai untuk mencegah pelanggan ganda dengan identitas identik.
+     */
+    public static function findByNameAndPhone(string $nama, string $telp, ?string $excludeId = null): ?array {
+        $sql = "SELECT * FROM pelanggan WHERE nama_pelanggan = :nama AND no_telepon = :telp";
+        $params = ['nama' => $nama, 'telp' => $telp];
+        if ($excludeId !== null && $excludeId !== '') {
+            $sql .= " AND id_pelanggan != :exclude_id";
+            $params['exclude_id'] = $excludeId;
+        }
+        $sql .= " LIMIT 1";
+        return Database::fetch($sql, $params);
+    }
+
     public static function findByPhone(string $phone, ?string $excludeId = null): ?array {
         $clean = trim($phone);
         if ($clean === '' || $clean === '-') {
