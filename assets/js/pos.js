@@ -721,6 +721,11 @@
     `;
 
     bindPosEvents();
+    // Lock submit button jika keranjang kosong
+    const btnSubmit = document.getElementById('btn-submit-nota');
+    if (btnSubmit) {
+      btnSubmit.disabled = !(STATE.cartItems && STATE.cartItems.length > 0);
+    }
     setupMobileCheckoutBarVisibility();
   }
 
