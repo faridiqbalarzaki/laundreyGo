@@ -38,14 +38,6 @@ Tampilan antarmuka (UI/UX) mengadopsi tema modern **Aqua Fresh** dengan sistem k
 - **Pembayaran Fleksibel**:
   - Pilihan **Bayar Sekarang (Lunas)** vs **Bayar Saat Ambil (Belum Lunas)**.
   - Metode bayar: Tunai, Transfer, E-Wallet.
-  - Preset uang tunai cepat (*Uang Pas, 20.000, 50.000, 100.000*) & kalkulator kembalian otomatis.
-- **Pintasan Keyboard (Shortcuts)**:
-  - `F2` / `Enter`: Simpan & Buka dialog cetak nota.
-  - `F3`: Cetak Label Stiker Pakaian (58x40mm).
-  - `N`: Tambah pelanggan baru.
-  - `/`: Fokus ke kotak pencarian pelanggan.
-  - `Esc`: Tutup modal / drawer aktif.
-  - `Alt + P`: Isi total tagihan ke kas instantly.
 
 ### 2. 📊 Bento-Grid Dashboard — `?page=dashboard`
 
