@@ -15,6 +15,14 @@ $password = $config['password'];
 
 $isCli = (php_sapi_name() === 'cli');
 
+if (!$isCli) {
+    $token = getenv('MIGRATE_TOKEN') ?: ($_ENV['MIGRATE_TOKEN'] ?? '');
+    if ($token === '' || !hash_equals($token, (string) ($_GET['token'] ?? ''))) {
+        http_response_code(403);
+        exit('Forbidden: jalankan migrasi via CLI.');
+    }
+}
+
 function out($msg, $isCli) {
     if ($isCli) {
         echo $msg . "\n";
@@ -66,9 +74,12 @@ try {
         out("[ERROR] File schema_postgresql.sql tidak ditemukan!", $isCli);
     }
 
-    // Jalankan Seed
+    // Jalankan Seed (hanya jika database belum berisi data awal)
     $seedFile = __DIR__ . '/seed_postgresql.sql';
-    if (file_exists($seedFile)) {
+    $alreadySeeded = (int) $pdo->query("SELECT COUNT(*) FROM role")->fetchColumn() > 0;
+    if ($alreadySeeded) {
+        out("[INFO] Data awal sudah ada, seed dilewati.", $isCli);
+    } elseif (file_exists($seedFile)) {
         out("Menjalankan seed_postgresql.sql...", $isCli);
         $sqlSeed = file_get_contents($seedFile);
         $pdo->exec($sqlSeed);
@@ -84,4 +95,7 @@ try {
 } catch (PDOException $e) {
     out("\n[GAGAL] Terjadi kesalahan database: " . $e->getMessage(), $isCli);
     out("Pastikan service PostgreSQL berjalan di port {$port} dan password di config/database.php sudah benar.", $isCli);
+    if ($isCli) {
+        exit(1);
+    }
 }

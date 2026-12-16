@@ -1,0 +1,9 @@
+.git
+.gitignore
+dashboard_dump.txt
+.env
+.env.local
+*.log
+README.md
+Dockerfile
+.dockerignore
