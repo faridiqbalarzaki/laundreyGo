@@ -1347,10 +1347,13 @@
         items: [...STATE.cartItems],
         serviceName: STATE.cartItems.length === 1 ? STATE.cartItems[0].name : `${STATE.cartItems.length} Layanan Laundry`,
         weight: STATE.cartItems.reduce((acc, it) => acc + it.weight, 0),
+        weightSummary: STATE.cartItems.map(it => `${it.weight} ${formatUnitLabel(it.unit)}`).join(' + '),
         unit: 'kg',
         rate: 0,
         subtotal: finalTotal,
         notes: allNotes,
+        status: 'antrean',
+        isKilat: isAnyKilat,
         isPaid: STATE.posForm.isPaid,
         paymentMethod: STATE.posForm.paymentMethod,
         deadlineAt: new Date(Date.now() + Math.max(...STATE.cartItems.map(it => Number(it.estHours) || 24)) * 3600 * 1000).toISOString(),
@@ -1432,8 +1435,12 @@
               </div>
             </div>
           </div>
-          <div class="dialog-foot">
+          <div class="dialog-foot" style="flex-wrap: wrap;">
             <button type="button" class="btn btn-secondary" id="btn-close-receipt-foot">Tutup</button>
+            <button type="button" class="btn btn-secondary" id="btn-label-receipt" style="display: inline-flex; align-items: center; gap: 6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><circle cx="7" cy="7" r="1"/></svg>
+              <span>Cetak Label</span>
+            </button>
             <button type="button" class="btn btn-primary" id="btn-print-receipt-direct" style="display: inline-flex; align-items: center; gap: 6px; background: #16A34A; border-color: #16A34A;">
               ${(window.ReceiptShare && window.ReceiptShare.WA_ICON) || ''} <span>Kirim ke WhatsApp</span>
             </button>
@@ -1445,6 +1452,7 @@
     document.getElementById('receipt-modal-backdrop')?.addEventListener('click', closeModal);
     document.getElementById('btn-close-receipt')?.addEventListener('click', closeModal);
     document.getElementById('btn-close-receipt-foot')?.addEventListener('click', closeModal);
+    document.getElementById('btn-label-receipt')?.addEventListener('click', () => previewOrderLabel(order));
     if (window.ReceiptShare) window.ReceiptShare.preload();
     const sendWaBtn = document.getElementById('btn-print-receipt-direct');
     if (window.ReceiptShare && sendWaBtn) {
@@ -1468,6 +1476,120 @@
         button: sendWaBtn
       });
     });
+  }
+
+  // --- 8b. LABEL CUCIAN (58x40mm) — dicetak kasir setelah simpan pesanan ---
+  function getOrderStatusLabel(status) {
+    const s = String(status || '').toLowerCase();
+    if (s === 'diterima' || s === 'antrean') return 'Antrean';
+    if (s === 'dicuci') return 'Dicuci';
+    if (s === 'disetrika') return 'Disetrika';
+    if (s === 'siap diambil' || s === 'selesai' || s === 'diambil' || s === 'sudah diambil') return 'Siap Diambil';
+    return s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Antrean';
+  }
+
+  function previewOrderLabel(order) {
+    const sandbox = document.getElementById('modal-sandbox');
+    if (!sandbox) return;
+
+    const dt = order.createdAt ? new Date(order.createdAt) : new Date();
+    const d = isNaN(dt.getTime()) ? new Date() : dt;
+    const day = String(d.getDate()).padStart(2, '0');
+    const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][d.getMonth()];
+    const time = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    const weightText = order.weightSummary || `${order.weight} ${formatUnitLabel(order.unit)}`;
+    const notesHtml = (order.notes || []).filter(Boolean)
+      .map(n => `<div style="font-size: 0.66rem; font-weight: 700; color: #B45309; margin-top: 3px;">Catatan: ${escapeHtmlAttr(n)}</div>`)
+      .join('');
+
+    sandbox.innerHTML = `
+      <div class="dialog-backdrop" id="label-modal-backdrop">
+        <div class="dialog-panel" style="max-width: 380px;" onclick="event.stopPropagation()">
+          <div class="dialog-head">
+            <div>
+              <span class="dialog-title">Label Cucian</span>
+              <div style="font-size: 0.7rem; color: var(--ink-muted); margin-top: 1px;">Format Cetak Termal 58 \u00d7 40 mm</div>
+            </div>
+            <button type="button" class="btn btn-ghost" style="padding: 2px 6px;" id="btn-close-label">Esc</button>
+          </div>
+          <div class="dialog-body" style="background: linear-gradient(180deg, #EFF9FF 0%, #E6F4FA 100%);">
+            <div class="modern-thermal-label" id="pos-thermal-label-content" style="background: #fff; border: 1.5px solid #0284C7; border-radius: 8px; padding: 12px 14px; font-family: 'Plus Jakarta Sans', sans-serif;">
+              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; margin-bottom: 8px;">
+                <span style="font-size: 0.68rem; font-weight: 800; color: #0284C7;">LAUNDRYGO \u2022 ADI LAUNDRY</span>
+                <span style="font-size: 0.65rem; color: #64748B;">${day} ${mon} \u2022 ${time}</span>
+              </div>
+              <div style="font-size: 1.3rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: #0F172A; margin-bottom: 6px;">
+                ${escapeHtmlAttr(order.code)}
+              </div>
+              <div style="margin-bottom: 6px;">
+                <span class="label-priority-pill ${order.isKilat ? 'is-kilat' : 'is-reguler'}">
+                  ${order.isKilat ? '\u26a1 KILAT EXPRESS' : '\u23f1 REGULER'}
+                </span>
+              </div>
+              <div style="font-size: 0.88rem; font-weight: 800; color: #0F172A;">${escapeHtmlAttr(order.customerName)}</div>
+              <div style="font-size: 0.75rem; color: #475569; margin-bottom: 4px;">${escapeHtmlAttr(order.serviceName)} \u2022 ${escapeHtmlAttr(weightText)}</div>
+              ${notesHtml}
+              <div style="display: flex; justify-content: space-between; margin-top: 8px; padding-top: 6px; border-top: 1px dashed #CBD5E1; font-size: 0.7rem; font-weight: 700; color: #64748B;">
+                <span>STATUS: ${escapeHtmlAttr(getOrderStatusLabel(order.status))}</span>
+                <span>RAK: ${escapeHtmlAttr(order.rackLocation || '\u2014')}</span>
+              </div>
+            </div>
+          </div>
+          <div class="dialog-foot" style="justify-content: space-between;">
+            <button type="button" class="btn btn-secondary" id="btn-back-receipt">Kembali ke Nota</button>
+            <button type="button" class="btn btn-primary" id="btn-print-label-direct" style="display: inline-flex; align-items: center; gap: 6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+              <span>Cetak Label</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('label-modal-backdrop')?.addEventListener('click', closeModal);
+    document.getElementById('btn-close-label')?.addEventListener('click', closeModal);
+    document.getElementById('btn-back-receipt')?.addEventListener('click', () => previewThermalReceipt(order));
+    document.getElementById('btn-print-label-direct')?.addEventListener('click', printOrderLabel);
+  }
+
+  function printOrderLabel() {
+    const el = document.getElementById('pos-thermal-label-content');
+    if (!el) return;
+    let sandbox = document.getElementById('print-sandbox');
+    if (!sandbox) {
+      sandbox = document.createElement('div');
+      sandbox.id = 'print-sandbox';
+      document.body.appendChild(sandbox);
+    }
+    sandbox.innerHTML = `<div class="modern-thermal-label">${el.innerHTML}</div>`;
+    closeModal();
+    document.body.classList.add('printing-label');
+    let pageStyle = document.getElementById('label-print-page-style');
+    if (!pageStyle) {
+      pageStyle = document.createElement('style');
+      pageStyle.id = 'label-print-page-style';
+      pageStyle.textContent = '@page { size: 58mm 40mm; margin: 0; }';
+      document.head.appendChild(pageStyle);
+    }
+    let cleaned = false;
+    const cleanupPrint = () => {
+      if (cleaned) return;
+      cleaned = true;
+      window.removeEventListener('afterprint', cleanupPrint);
+      document.body.classList.remove('printing-label');
+      if (pageStyle) pageStyle.remove();
+      sandbox.innerHTML = '';
+    };
+    window.addEventListener('afterprint', cleanupPrint);
+    setTimeout(() => {
+      try {
+        window.print();
+      } catch (err) {
+        cleanupPrint();
+        return;
+      }
+      setTimeout(cleanupPrint, 12000);
+    }, 80);
   }
 
   // --- 9. MODAL TAMBAH PELANGGAN BARU ---

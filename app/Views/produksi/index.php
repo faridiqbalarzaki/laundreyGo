@@ -248,9 +248,6 @@ foreach ($allRawOrders as $row) {
 <!-- Toast Notification Tray -->
 <div class="toast-tray" id="toast-tray"></div>
 
-<!-- Print Sandbox -->
-<div id="print-sandbox"></div>
-
 <script>
 /* ========================================================================
    STATE & DATA ENGINE (Synchronized with PostgreSQL db_laundryGo)
@@ -280,9 +277,7 @@ function checkSession() {
 
   // Test triggers via URL params
   const params = new URLSearchParams(window.location.search);
-  if (params.get('open_label')) {
-    setTimeout(() => previewThermalLabel(params.get('open_label')), 120);
-  } else if (params.get('open_account')) {
+  if (params.get('open_account')) {
     setTimeout(() => toggleAccountDropdown(), 120);
   } else if (params.get('open_rak')) {
     setTimeout(() => openSelesaiPilihRakModal(params.get('open_rak')), 120);
@@ -372,21 +367,6 @@ function getUnitDisplay(order) {
   if (order && order.unitLabel) return order.unitLabel;
   const u = String((order && order.unit) || 'kg').toLowerCase();
   return u === 'm2' ? 'm²' : u;
-}
-
-function getLabelDateMini(dateStr) {
-  let now = dateStr ? new Date(dateStr) : new Date();
-  if (isNaN(now.getTime())) now = new Date();
-  return `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()} \u2022 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-}
-
-function getLabelStatusText(status) {
-  const s = String(status || '').toLowerCase();
-  if (s === 'diterima' || s === 'antrean') return 'ANTREAN';
-  if (s === 'dicuci') return 'DICUCI';
-  if (s === 'disetrika') return 'DISETRIKA';
-  if (s === 'selesai' || s === 'diambil' || s === 'sudah diambil' || s === 'siap diambil') return 'SIAP DIAMBIL';
-  return s ? s.toUpperCase() : 'ANTREAN';
 }
 
 /* ========================================================================
@@ -703,15 +683,9 @@ function renderFeed() {
           `;
           })() : ''}
           <button type="button" class="btn-ticket-main ${flow.btnVariant}"
-            ${(order.status === 'diterima' && !isLabelPrinted(order.cardKey || order.code)) ? 'disabled style="opacity:0.45;cursor:not-allowed;" title="Cetak / baca label dulu agar proses bisa dimulai"' : ''}
             onclick="${flow.isFinish ? `openSelesaiPilihRakModal('${escapeHtml(order.cardKey || order.code)}')` : `advanceOrderStatus('${escapeHtml(order.cardKey || order.code)}', '${flow.nextStatus}')`}">
             <span>${flow.actionBtnText}</span>
             ${flow.isFinish ? getCleanSvg('check', 14) : getCleanSvg('arrow', 14)}
-          </button>
-          <button type="button" class="btn-ticket-circle" title="Baca / cetak label cucian"
-            aria-label="Baca label cucian ${escapeHtml(order.code)}"
-            onclick="previewThermalLabel('${escapeHtml(order.code)}', '${escapeHtml(order.cardKey || order.code)}')">
-            ${getCleanSvg('tag', 16)}
           </button>
         </div>
       </article>
@@ -1016,146 +990,6 @@ function confirmFinishOrder(cardKey) {
   }).catch(err => {
     console.error('Network finish error:', err);
   });
-}
-
-/* ========================================================================
-   MODAL: PREVIEW & PRINT LABEL TERMAL (58x40mm)
-   ======================================================================== */
-function getPrintedLabels() {
-  try {
-    return JSON.parse(localStorage.getItem('laundrygo_printed_labels') || '{}');
-  } catch (e) {
-    return {};
-  }
-}
-
-function isLabelPrinted(key) {
-  const map = getPrintedLabels();
-  return Boolean(map[key]);
-}
-
-function markLabelPrinted(key) {
-  try {
-    const map = getPrintedLabels();
-    map[key] = true;
-    localStorage.setItem('laundrygo_printed_labels', JSON.stringify(map));
-    renderFeed();
-  } catch (e) {}
-}
-
-function previewThermalLabel(code, cardKey) {
-  const order = (cardKey ? STATE.orders.find(o => o.cardKey === cardKey) : null)
-    || STATE.orders.find(o => o.code === code)
-    || STATE.orders[0];
-  if (!order) return;
-
-  const isExpress = !!order.isKilat;
-  const statusText = getLabelStatusText(order.status);
-
-  const sandbox = document.getElementById('modal-sandbox');
-  sandbox.innerHTML = `
-    <div class="dialog-backdrop" onclick="closeModal()">
-      <div class="dialog-sheet-panel" onclick="event.stopPropagation()">
-        <div class="sheet-handle-bar"></div>
-        <div class="dialog-head">
-          <div>
-            <span class="dialog-title">Label Cucian</span>
-            <div style="font-size: 0.7rem; color: var(--ink-muted); margin-top: 1px;">${(order.status === 'diterima' && !isLabelPrinted(order.cardKey || order.code)) ? 'Baca/cetak label dulu. Tombol proses aktif setelah label diproses.' : 'Label sudah dicek. Lanjutkan proses cucian.'}</div>
-          </div>
-          <button type="button" class="btn btn-secondary" style="height: 30px; padding: 0 8px; font-size: 0.72rem;" onclick="closeModal()">Esc</button>
-        </div>
-        <div class="dialog-body" style="background: linear-gradient(180deg, #EFF9FF 0%, #E6F4FA 100%);">
-          <div class="modern-thermal-label" id="thermal-label-content">
-            <div class="label-brand-row">
-              <span class="label-brand-name">LaundryGo • Adi Laundry</span>
-              <span class="label-date-mini">${getLabelDateMini(order.createdAt)}</span>
-            </div>
-            <div class="label-code-row">
-              <span class="label-code-text">${escapeHtml(order.code)}</span>
-            </div>
-            <div>
-              <span class="label-priority-pill ${isExpress ? 'is-kilat' : 'is-reguler'}">
-                ${isExpress ? 'KILAT EXPRESS' : 'REGULER'}
-              </span>
-            </div>
-            <div class="label-info-name">${escapeHtml(order.customerName)}</div>
-            <div class="label-info-service">${escapeHtml(order.serviceName)} • ${order.weight} ${escapeHtml(getUnitDisplay(order))}</div>
-            ${order.notes && order.notes.length ? order.notes.map(n => `<div class="label-info-row is-warning">Catatan: ${escapeHtml(n)}</div>`).join('') : ''}
-            <div class="label-footer-row">
-              <span>STATUS: ${statusText}</span>
-              <span>RAK: ${escapeHtml(order.rackLocation || '—')}</span>
-            </div>
-          </div>
-        </div>
-        <div class="dialog-foot" style="gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-secondary" onclick="closeModal()">Tutup</button>
-          <button type="button" class="btn btn-secondary" onclick="printLabelDirect('${escapeHtml(order.cardKey || order.code)}')" title="Cetak label & aktifkan tombol proses">
-            ${getCleanSvg('printer', 14)}
-            <span>Cetak Label</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-/**
- * Tombol "Lanjutkan & Proses" pada modal Label Cucian:
- * menandai label sudah dicek/dicetak, lalu aktifkan tombol proses.
- * Untuk pesanan Antrean, langsung mulai proses (Mulai Cuci / Mulai Setrika).
- */
-function continueFromLabel(cardKey) {
-  const order = STATE.orders.find(o => o.cardKey === cardKey || o.code === cardKey);
-  if (cardKey) markLabelPrinted(cardKey); // aktifkan tombol proses
-  closeModal();
-  // Jika masih antrean, langsung mulai proses setelah label dikonfirmasi.
-  if (order && order.status === 'diterima') {
-    const flow = getJobFlowInfo(order);
-    advanceOrderStatus(order.cardKey || order.code, flow.nextStatus);
-  }
-}
-
-function printLabelDirect(cardKey) {
-  const el = document.getElementById('thermal-label-content');
-  const printArea = document.getElementById('print-sandbox');
-  const labelHtml = el ? `<div class="modern-thermal-label">${el.innerHTML}</div>` : '';
-  if (cardKey) {
-    markLabelPrinted(cardKey);
-  }
-  closeModal();
-  if (!printArea || !labelHtml) return;
-
-  printArea.innerHTML = labelHtml;
-  document.body.classList.add('printing-label');
-  let pageStyle = document.getElementById('label-print-page-style');
-  if (!pageStyle) {
-    pageStyle = document.createElement('style');
-    pageStyle.id = 'label-print-page-style';
-    pageStyle.textContent = '@page { size: 58mm 40mm; margin: 0; }';
-    document.head.appendChild(pageStyle);
-  }
-  let cleaned = false;
-  const cleanupPrint = () => {
-    if (cleaned) return;
-    cleaned = true;
-    window.removeEventListener('afterprint', cleanupPrint);
-    document.body.classList.remove('printing-label');
-    if (pageStyle) pageStyle.remove();
-    printArea.innerHTML = '';
-  };
-  window.addEventListener('afterprint', cleanupPrint);
-
-  // Tunggu satu frame agar konten sandbox sempat dilukis sebelum dialog cetak (mobile) membuka snapshot.
-  setTimeout(() => {
-    try {
-      window.print();
-    } catch (err) {
-      cleanupPrint();
-      return;
-    }
-    // Fallback bila event afterprint tidak dipicu (mis. WebView / browser mobile tertentu).
-    setTimeout(cleanupPrint, 12000);
-  }, 80);
 }
 
 /* ========================================================================

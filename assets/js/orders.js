@@ -799,6 +799,7 @@
               </div>
               <div style="font-size: 0.88rem; font-weight: 800; color: #0F172A;">${escapeHtml(order.customerName)}</div>
               <div style="font-size: 0.75rem; color: #475569; margin-bottom: 4px;">${escapeHtml(order.serviceName)} \u2022 ${escapeHtml(order.weightSummary || (order.weight + ' ' + formatUnitLabel(order.unit)))}</div>
+              ${(order.notes || []).filter(Boolean).map(n => `<div style="font-size: 0.66rem; font-weight: 700; color: #B45309; margin-top: 3px;">Catatan: ${escapeHtml(n)}</div>`).join('')}
 
               <div style="display: flex; justify-content: space-between; margin-top: 8px; padding-top: 6px; border-top: 1px dashed #CBD5E1; font-size: 0.7rem; font-weight: 700; color: #64748B;">
                 <span>STATUS: ${escapeHtml(getStatusDisplayText(order.status))}</span>

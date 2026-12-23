@@ -38,6 +38,7 @@ Tampilan antarmuka (UI/UX) mengadopsi tema modern **Aqua Fresh** dengan sistem k
 - **Pembayaran Fleksibel**:
   - Pilihan **Bayar Sekarang (Lunas)** vs **Bayar Saat Ambil (Belum Lunas)**.
   - Metode bayar: Tunai, Transfer, E-Wallet.
+- **Cetak Label Cucian (Stiker 58×40mm)**: Setelah simpan pesanan, modal nota punya tombol **Cetak Label** (kode nota, pelanggan, layanan & muatan, catatan, status & rak) yang langsung mencetak stiker termal untuk ditempel di cucian. Label bisa dicetak ulang dari Daftar Pesanan / rincian pesanan.
 
 ### 2. 📊 Bento-Grid Dashboard — `?page=dashboard`
 
@@ -54,8 +55,7 @@ Tampilan antarmuka (UI/UX) mengadopsi tema modern **Aqua Fresh** dengan sistem k
   - **Tahap 2: Sedang Dicuci** &rarr; Tombol aksi *Selesaikan Cuci &rarr; Setrika Uap*.
   - **Tahap 3: Sedang Disetrika & Packing** &rarr; Modal pemilihan nomor rak penyimpanan (*Rak A1, A2, B1, B2, C1, Gantungan*).
 - Setiap perpindahan status otomatis tercatat di tabel `riwayat_status` lengkap dengan timestamp dan nama petugas.
-- **Gate Label Produksi (Client-side)**: Status "label dicek/cetak" disimpan `localStorage` (`laundrygo_printed_labels`) per device/browser; label harus dicetak/dibaca sebelum tombol proses utama (*Mulai Cuci / Mulai Setrika*) aktif. Tombol "Lanjutkan Proses" dihapus.
-- **Cetak Label**: Modal label punya tombol **Cetak Label**; `printLabelDirect()` -> `markLabelPrinted(cardKey)` + close modal + `window.print()`.
+- **Label Cucian**: stiker termal 58×40mm dicetak kasir di POS saat pesanan disimpan, sehingga petugas produksi bisa langsung memproses (*Mulai Cuci / Mulai Setrika*) tanpa gate label.
 
 ### 4. 🗄️ Cucian Selesai & Rak Pengambilan — `?page=pesanan&action=selesai`
 
