@@ -1499,7 +1499,7 @@
     const time = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     const weightText = order.weightSummary || `${order.weight} ${formatUnitLabel(order.unit)}`;
     const notesHtml = (order.notes || []).filter(Boolean)
-      .map(n => `<div style="font-size: 0.66rem; font-weight: 700; color: #B45309; margin-top: 3px;">Catatan: ${escapeHtmlAttr(n)}</div>`)
+      .map(n => `<div class="label-info-row is-warning">Catatan: ${escapeHtmlAttr(n)}</div>`)
       .join('');
 
     sandbox.innerHTML = `
@@ -1513,23 +1513,23 @@
             <button type="button" class="btn btn-ghost" style="padding: 2px 6px;" id="btn-close-label">Esc</button>
           </div>
           <div class="dialog-body" style="background: linear-gradient(180deg, #EFF9FF 0%, #E6F4FA 100%);">
-            <div class="modern-thermal-label" id="pos-thermal-label-content" style="background: #fff; border: 1.5px solid #0284C7; border-radius: 8px; padding: 12px 14px; font-family: 'Plus Jakarta Sans', sans-serif;">
-              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; margin-bottom: 8px;">
-                <span style="font-size: 0.68rem; font-weight: 800; color: #0284C7;">LAUNDRYGO \u2022 ADI LAUNDRY</span>
-                <span style="font-size: 0.65rem; color: #64748B;">${day} ${mon} \u2022 ${time}</span>
+            <div class="modern-thermal-label" id="pos-thermal-label-content">
+              <div class="label-brand-row">
+                <span class="label-brand-name">LaundryGo • Adi Laundry</span>
+                <span class="label-date-mini">${day} ${mon} • ${time}</span>
               </div>
-              <div style="font-size: 1.3rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: #0F172A; margin-bottom: 6px;">
-                ${escapeHtmlAttr(order.code)}
+              <div class="label-code-row">
+                <span class="label-code-text">${escapeHtmlAttr(order.code)}</span>
               </div>
-              <div style="margin-bottom: 6px;">
+              <div>
                 <span class="label-priority-pill ${order.isKilat ? 'is-kilat' : 'is-reguler'}">
                   ${order.isKilat ? '\u26a1 KILAT EXPRESS' : '\u23f1 REGULER'}
                 </span>
               </div>
-              <div style="font-size: 0.88rem; font-weight: 800; color: #0F172A;">${escapeHtmlAttr(order.customerName)}</div>
-              <div style="font-size: 0.75rem; color: #475569; margin-bottom: 4px;">${escapeHtmlAttr(order.serviceName)} \u2022 ${escapeHtmlAttr(weightText)}</div>
+              <div class="label-info-name">${escapeHtmlAttr(order.customerName)}</div>
+              <div class="label-info-service">${escapeHtmlAttr(order.serviceName)} • ${escapeHtmlAttr(weightText)}</div>
               ${notesHtml}
-              <div style="display: flex; justify-content: space-between; margin-top: 8px; padding-top: 6px; border-top: 1px dashed #CBD5E1; font-size: 0.7rem; font-weight: 700; color: #64748B;">
+              <div class="label-footer-row">
                 <span>STATUS: ${escapeHtmlAttr(getOrderStatusLabel(order.status))}</span>
                 <span>RAK: ${escapeHtmlAttr(order.rackLocation || '\u2014')}</span>
               </div>
